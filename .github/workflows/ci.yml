@@ -1,0 +1,30 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shellcheck
+        run: shellcheck -x bin/snitchd lib/*.sh || true
+      - name: Tests
+        run: make test
+  ownership:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Take the rules from the target branch, not from the pull request
+        run: |
+          git show "origin/${{ github.base_ref }}:roster.json" > /tmp/roster.json
+          git show "origin/${{ github.base_ref }}:scripts/ownership.py" > /tmp/ownership.py
+      - name: Check that the author only changed his own part
+        run: |
+          python3 /tmp/ownership.py ci --roster /tmp/roster.json \
+            --login "${{ github.event.pull_request.user.login }}" \
+            --base "origin/${{ github.base_ref }}" --head HEAD

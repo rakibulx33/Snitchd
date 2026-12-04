@@ -1,0 +1,149 @@
+{
+  "repo": "git@github.com:rakibulx33/Snitchd.git",
+  "default_branch": "main",
+  "leader": "m4",
+  "shared": [
+    "tests/fixtures/"
+  ],
+  "members": {
+    "m1": {
+      "name": "MD Aoulad Hossain Alif",
+      "module": "M1 Memory",
+      "aliases": [
+        "alif",
+        "aoulad",
+        "member one",
+        "member 1",
+        "member1",
+        "m1",
+        "memory"
+      ],
+      "github_user": "TODO",
+      "email": "TODO",
+      "branch_prefix": "m1-",
+      "branch": "m1-memory",
+      "owns": [
+        "lib/mem.sh",
+        "tests/test_mem.sh"
+      ],
+      "tasks": "docs/build-plan.md  (section: M1 - Memory)"
+    },
+    "m2": {
+      "name": "Md. Abdullh Al Sohan",
+      "module": "M2 Processes",
+      "aliases": [
+        "sohan",
+        "abdullh",
+        "member two",
+        "member 2",
+        "member2",
+        "m2",
+        "processes",
+        "process"
+      ],
+      "github_user": "TODO",
+      "email": "TODO",
+      "branch_prefix": "m2-",
+      "branch": "m2-process",
+      "owns": [
+        "lib/proc.sh",
+        "c/zombie_maker.c",
+        "c/orphan_maker.c",
+        "tests/test_proc.sh"
+      ],
+      "tasks": "docs/build-plan.md  (section: M2 - Processes)"
+    },
+    "m3": {
+      "name": "Mosaddik Hasan Mahin",
+      "module": "M3 CPU",
+      "aliases": [
+        "mahin",
+        "mosaddik",
+        "member three",
+        "member 3",
+        "member3",
+        "m3",
+        "cpu"
+      ],
+      "github_user": "TODO",
+      "email": "TODO",
+      "branch_prefix": "m3-",
+      "branch": "m3-cpu",
+      "owns": [
+        "lib/cpu.sh",
+        "c/cpu_burner.c",
+        "tests/test_cpu.sh"
+      ],
+      "tasks": "docs/build-plan.md  (section: M3 - CPU)"
+    },
+    "m4": {
+      "name": "O.F.M. Rakibul Hasan",
+      "module": "M4 Core engine, alerts, integration",
+      "aliases": [
+        "rakibul",
+        "ofm",
+        "member four",
+        "member 4",
+        "member4",
+        "m4",
+        "leader",
+        "group leader",
+        "team lead",
+        "core"
+      ],
+      "github_user": "rakibulx33",
+      "email": "161882381+rakibulx33@users.noreply.github.com",
+      "branch_prefix": "m4-",
+      "branch": "m4-core",
+      "owns": [
+        "bin/snitchd",
+        "lib/common.sh",
+        "lib/rules.sh",
+        "lib/notify.sh",
+        "lib/report.sh",
+        "tests/test_rules.sh",
+        "config/",
+        "systemd/",
+        "install.sh",
+        "Makefile",
+        "README.md",
+        "CLAUDE.md",
+        "roster.json",
+        ".claude/",
+        ".github/",
+        ".gitignore",
+        "scripts/",
+        "docs/",
+        "AGENTS.md",
+        "GEMINI.md",
+        "workflows/",
+        ".githooks/"
+      ],
+      "tasks": "docs/build-plan.md  (section: M4 - Core engine) + leader duties"
+    },
+    "m5": {
+      "name": "S.M. Toha",
+      "module": "M5 Dashboard and tests",
+      "aliases": [
+        "toha",
+        "sm toha",
+        "member five",
+        "member 5",
+        "member5",
+        "m5",
+        "dashboard",
+        "tests"
+      ],
+      "github_user": "TODO",
+      "email": "TODO",
+      "branch_prefix": "m5-",
+      "branch": "m5-dashboard",
+      "owns": [
+        "lib/dash.sh",
+        "tests/run.sh",
+        "tests/fixtures/"
+      ],
+      "tasks": "docs/build-plan.md  (section: M5 - Dashboard and tests)"
+    }
+  }
+}

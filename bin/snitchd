@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# snitchd entry point (M4). Skeleton: commands are filled in by their owners (see docs/contracts.md 5.5).
+set -uo pipefail
+PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+# shellcheck source=lib/common.sh
+. "$ROOT/lib/common.sh"
+for m in mem proc cpu rules notify report dash; do
+  # shellcheck disable=SC1090
+  [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
+done
+
+usage() {
+  cat <<USAGE
+usage: snitchd <command>
+  status | dashboard | sample | top [--mem|--cpu] [N] | zombies | orphans
+  tree [PID] | kill PID | report [--dry-run] | test-alert | install | uninstall
+USAGE
+}
+
+case "${1:-}" in
+  status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall)
+    echo "snitchd: '$1' is not implemented yet" >&2; exit 1 ;;
+  ""|-h|--help|help) usage ;;
+  *) usage >&2; exit 1 ;;
+esac

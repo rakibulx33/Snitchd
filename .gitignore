@@ -1,0 +1,6 @@
+.claude/.active_member
+.claude/settings.local.json
+.env
+config/snitchd.conf
+*.swp
+state/
