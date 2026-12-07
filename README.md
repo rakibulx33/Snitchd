@@ -10,6 +10,36 @@ A lightweight Linux process and resource watchdog written in Bash. `snitchd` rea
 - **Rules, alerts & daily report (`bin/snitchd`, `lib/rules.sh`, `lib/notify.sh`, `lib/report.sh`)**: runs on a cron/systemd schedule with `flock` mutual exclusion, logs CSV history, enforces per-rule alert cool-downs, supports safe `snitchd kill PID` confirmation, and sends a daily summary.
 - **Live dashboard (`lib/dash.sh`, `lib/web.py`, `lib/web.html`)**: local web dashboard (`snitchd dashboard`) on `127.0.0.1` with Live metrics, CSV History charts, Zombie/Orphan/Tree/Kill process management, Settings, and Control tabs; plus a flicker-free 6-tab terminal dashboard (`snitchd dashboard --terminal`) with color-coded bars and `q` / `Ctrl+C` terminal cleanup.
 
+## Screenshots
+
+Taken with demo processes (`zombie_maker`, `cpu_burner`, `sleep`, `python3`) on a real machine.
+
+### Web dashboard (`snitchd dashboard`)
+
+**Live**: memory, swap, CPU, process states and top consumers
+
+![Live tab](docs/screenshots/web-live.png)
+
+**History**: charts and alert events from the CSV logs
+
+![History tab](docs/screenshots/web-history.png)
+
+**Processes**: zombies, orphans, process list and safe kill
+
+![Processes tab](docs/screenshots/web-processes.png)
+
+**Settings**
+
+![Settings tab](docs/screenshots/web-settings.png)
+
+**Control**: turn sampling on or off, test alert, daily report
+
+![Control tab](docs/screenshots/web-control.png)
+
+### Terminal dashboard (`snitchd dashboard --terminal`)
+
+![Terminal dashboard](docs/screenshots/terminal.png)
+
 ## Requirements
 
 On Ubuntu / Debian:
@@ -95,6 +125,16 @@ Or test manually anytime with:
 snitchd test-alert
 ```
 
+### Controlling snitchd from Telegram
+
+After alerts work, turn on the bot service:
+
+```bash
+snitchd bot install
+```
+
+Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/report`, `/settings`, `/set KEY VALUE`, `/sampling on|off`, and `/kill PID` followed by `/confirm CODE`.
+
 ## Commands
 
 | Command | Description |
@@ -112,6 +152,9 @@ snitchd test-alert
 | `snitchd test-alert` | Send a test notification to check Telegram/email configuration |
 | `snitchd install` | Add the `snitchd sample` cron job |
 | `snitchd uninstall` | Remove the `snitchd sample` cron job (keeps logs) |
+| `snitchd config get` | Show the current settings |
+| `snitchd config set KEY` | Change one setting (the value is read from standard input) |
+| `snitchd bot [install\|uninstall]` | Run Telegram control, or turn its background service on or off |
 
 ## State & CSV Logs
 
