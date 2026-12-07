@@ -46,6 +46,12 @@ first_line() { head -n 1 "$1" 2>/dev/null; }
 # ---------------------------------------------------------------- snitchd sample
 
 # One full cycle (what cron runs, build plan M4.2): lock, collect, log four CSV files, check rules, maybe report.
+# prev_cpu_pct: the CPU value of the previous sample (last row of cpu.csv), only if it is recent.
+prev_cpu_pct() {
+  file_fresh "$STATE_DIR/cpu.csv" || return 0
+  awk -F, 'NR > 1 { v = $2 } END { print v }' "$STATE_DIR/cpu.csv"
+}
+
 cmd_sample() {
   command -v flock >/dev/null 2>&1 || die "flock not found (install the util-linux package)"
   state_init
@@ -66,8 +72,7 @@ cmd_sample() {
   SAMPLE_TOP_CPU=$(<"$tmp/ctop")
   SAMPLE_ZOMBIES=$(<"$tmp/zombies")
   SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
-  # the CPU value of the previous sample is the last row of cpu.csv (read it before we add ours)
-  SAMPLE_PREV_CPU_PCT=$(awk -F, 'NR > 1 { v = $2 } END { print v }' "$STATE_DIR/cpu.csv" 2>/dev/null)
+  SAMPLE_PREV_CPU_PCT=$(prev_cpu_pct)   # read it before we add our own row
 
   local tpid tkb tcomm cpid cpct ccomm
   IFS=$'\t' read -r tpid tkb tcomm <<< "$(first_line "$tmp/mtop")"
