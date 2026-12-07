@@ -790,3 +790,53 @@ dash_main() {
   }
   SNITCHD_ROOT="${ROOT:-$(cd "$dash_dir/.." && pwd)}" python3 "$dash_dir/web.py" "$@"
 }
+
+# dash_web_snapshot [SECONDS] -> collects live metrics using snitchd Bash collectors for lib/web.py
+dash_web_snapshot() {
+  local secs="${1:-0.5}"
+  local tmp mem mtop usage ctop load counts zombies orphans plist alert_str
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/snitchd-web.XXXXXX") || return 1
+  dash_collect "$tmp" "$secs"
+  mem=$(cat "$tmp/mem" 2>/dev/null || true)
+  mtop=$(cat "$tmp/mtop" 2>/dev/null || true)
+  usage=$(cat "$tmp/usage" 2>/dev/null || true)
+  ctop=$(cat "$tmp/ctop" 2>/dev/null || true)
+  load=$(cat "$tmp/load" 2>/dev/null || true)
+  counts=$(cat "$tmp/counts" 2>/dev/null || true)
+  zombies=$(cat "$tmp/zombies" 2>/dev/null || true)
+  orphans=$(cat "$tmp/orphans" 2>/dev/null || true)
+  plist=$(cat "$tmp/plist" 2>/dev/null || true)
+  rm -rf "$tmp"
+
+  local cpu_pct
+  cpu_pct=$(kv_get cpu_pct "$usage"); cpu_pct=${cpu_pct:-0.0}
+  alert_str=$(dash_alert_line "$mem" "$mtop" "$cpu_pct" "$zombies")
+
+  printf '__HOST__\n%s\n' "$(host_name)"
+  printf '__UPTIME__\n%s\n' "$(dash_uptime)"
+  printf '__KERNEL__\n%s\n' "${SNITCHD_DASH_KERNEL:-$(uname -r 2>/dev/null || echo unknown)}"
+  printf '__MEM__\n%s\n' "$mem"
+  printf '__USAGE__\n%s\n' "$usage"
+  printf '__LOAD__\n%s\n' "$load"
+  printf '__COUNTS__\n%s\n' "$counts"
+  printf '__MTOP__\n%s\n' "$mtop"
+  printf '__CTOP__\n%s\n' "$ctop"
+  printf '__ZOMBIES__\n%s\n' "$zombies"
+  printf '__ORPHANS__\n%s\n' "$orphans"
+  printf '__PLIST__\n%s\n' "$plist"
+  printf '__ALERT__\n%s\n' "$alert_str"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--snapshot" ]; then
+  _DASH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  # shellcheck source=lib/common.sh
+  . "$_DASH_DIR/common.sh"
+  # shellcheck source=lib/mem.sh
+  . "$_DASH_DIR/mem.sh"
+  # shellcheck source=lib/proc.sh
+  . "$_DASH_DIR/proc.sh"
+  # shellcheck source=lib/cpu.sh
+  . "$_DASH_DIR/cpu.sh"
+  load_config
+  dash_web_snapshot "${2:-0.5}"
+fi
