@@ -30,6 +30,6 @@
 /GEMINI.md @rakibulx33
 /workflows/ @rakibulx33
 /.githooks/ @rakibulx33
-/lib/dash.sh @TODO
-/tests/run.sh @TODO
-/tests/fixtures/ @TODO
+/lib/dash.sh @smtoha
+/tests/run.sh @smtoha
+/tests/fixtures/ @smtoha
