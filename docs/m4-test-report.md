@@ -94,3 +94,25 @@ Also checked: config created with permissions 600, the three demo programs build
 
 Seen: no samples between 19:35 and 21:00. The cause was not checked (cron does not run while a laptop is asleep).
 
+## 7. Later fixes (2026-12-07, branch `m4-bugs`)
+
+- Bugs 4 to 9 are fixed, each covered by tests in `tests/test_rules.sh`.
+- The guard hook now blocks changing into the `.ssh` folder.
+- `shellcheck` is clean for `bin/snitchd` and `lib/*.sh`, and CI fails on new warnings.
+- Still open: the real phone test of Telegram control, and credit for the M2 work.
+
+## 8. Leader review of the web dashboard (M5), read only
+
+Checked by reading `lib/web.py` and parts of `lib/web.html`. The nine security rules in
+`docs/m5-web-dashboard-task.md` are met: local address only, new key each start, `Host` check, POST for changes,
+token never read, settings only through `snitchd config set`, no shell strings, kill only through `snitchd kill`
+with confirmation, and no `innerHTML`.
+
+Small points for M5 (not blocking):
+
+1. `confirm`, `enable` and `dry_run` are read with `bool()`, so the text `"false"` counts as true. Require a real
+   `true` (`body.get("confirm") is True`). The page itself sends real booleans.
+2. The key is part of the URL given to the browser, so another user of the same computer could see it in the
+   process list. Fine for a personal laptop; mention it in the README.
+3. History reads the whole CSV files on every refresh, which gets slower as they grow.
+
