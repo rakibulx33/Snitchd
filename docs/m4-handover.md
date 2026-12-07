@@ -11,12 +11,12 @@ Continue here on the Ubuntu laptop. Details of every bug are in `docs/m4-test-re
 
 ## Do first: Toha (M5) is blocked until these are merged
 
-- [ ] `tests/test_rules.sh`: the test "dashboard without M5's file fails with a message" fails as soon as
+- [x] `tests/test_rules.sh`: the test "dashboard without M5's file fails with a message" fails as soon as
       `lib/dash.sh` exists. Change it so it passes with and without that file, and never starts the real
       dashboard (it waits for a key, so CI could hang).
-- [ ] `roster.json`, member m5: `github_user` = `smtoha`,
+- [x] `roster.json`, member m5: `github_user` = `smtoha`,
       `email` = `60951657+smtoha@users.noreply.github.com`. Then run `python3 scripts/gen-codeowners.py`.
-- [ ] `roster.json`: move `README.md` from m4 to m5 (the build plan gives it to M5), then regenerate CODEOWNERS.
+- [x] `roster.json`: move `README.md` from m4 to m5 (the build plan gives it to M5), then regenerate CODEOWNERS.
 
 Then send Toha this:
 
@@ -37,13 +37,13 @@ Then send Toha this:
 
 ## Real tests still open (build plan M4.8)
 
-- [ ] Fresh install: `crontab -l` shows the job, and a new row appears in
+- [x] Fresh install: `crontab -l` shows the job, and a new row appears in
       `~/.local/state/snitchd/memory.csv` every 5 minutes.
-- [ ] Zombie demo: `~/.local/share/snitchd/c/zombie_maker 900 &`, wait for two samples: exactly one
+- [x] Zombie demo: `~/.local/share/snitchd/c/zombie_maker 900 &`, wait for two samples: exactly one
       Telegram alert in the cool-down window.
 - [ ] Daily report arrives once per day (set `DAILY_REPORT_HOUR` in the config to test sooner).
-- [ ] Check CPU usage and load values on the laptop (the phone could not read them).
-- [ ] `snitchd kill 1` and `snitchd kill <zombie pid>` are refused.
+- [x] Check CPU usage and load values on the laptop (the phone could not read them).
+- [x] `snitchd kill 1` and `snitchd kill <zombie pid>` are refused.
 
 ## Later
 
