@@ -45,8 +45,9 @@ Function names and output formats in `docs/contracts.md` do not change. The web 
 - [x] `snitchd config get` / `config set`
 - [x] Telegram control (`snitchd bot`)
 - [ ] Real test of the bot from the phone
-- [ ] Bugs 4 to 9 in `docs/m4-test-report.md`, shellcheck warnings, then remove `|| true` from CI
-- [ ] Guard hook gap and the M2 credit (test report, section 5)
+- [x] Bugs 4 to 9 in `docs/m4-test-report.md`, shellcheck warnings, then remove `|| true` from CI
+- [x] Guard hook gap
+- [ ] M2 credit (test report, section 5)
 
 ## M5 Toha
 
