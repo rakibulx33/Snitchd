@@ -435,5 +435,16 @@ out=$(report_build)
 assert_has "zombies: report counts one alert" "$out" "1 sent (zombie ×1)"
 assert_has "zombies: report still counts three zombies" "$out" "3 zombies seen"
 
+# a leading zero must not be read as an octal number
+CONFIG_FILE="$T/zero.conf"
+printf 'PROC_RSS_MAX_MB=0900\nDAILY_REPORT_HOUR=08\nALERT_COOLDOWN_MIN=009\n' > "$CONFIG_FILE"; chmod 600 "$CONFIG_FILE"
+out=$( (load_config; echo "$PROC_RSS_MAX_MB $DAILY_REPORT_HOUR $ALERT_COOLDOWN_MIN") 2>&1 )
+assert_eq "config: leading zeros are read as decimal" "900 8 9" "$out"
+reset_state
+healthy_mem
+SAMPLE_TOP_MEM=$'77\t3000000\thog'
+out=$( (load_config; rules_check) 2>&1 )
+assert_has "config: ram_hog works with a leading zero limit" "$out" "RAM HOG"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
