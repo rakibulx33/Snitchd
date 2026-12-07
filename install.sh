@@ -6,7 +6,7 @@ set -uo pipefail
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="${SNITCHD_PREFIX:-$HOME/.local/share/snitchd}"
 BIN_DIR="${SNITCHD_BIN_DIR:-$HOME/.local/bin}"
-CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/snitchd"
+CONF_DIR="$HOME/.config/snitchd"   # contract 5.3: the same place lib/common.sh reads (cron has no XDG variables)
 CONF="$CONF_DIR/snitchd.conf"
 
 say() { printf 'snitchd install: %s\n' "$*"; }

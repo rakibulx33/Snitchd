@@ -446,5 +446,11 @@ SAMPLE_TOP_MEM=$'77\t3000000\thog'
 out=$( (load_config; rules_check) 2>&1 )
 assert_has "config: ram_hog works with a leading zero limit" "$out" "RAM HOG"
 
+# the installer must create the config where snitchd reads it (contract 5.3), even with XDG_CONFIG_HOME set
+# (only the CONF_DIR line is evaluated: running install.sh here could change the real crontab)
+installed=$(HOME=/h XDG_CONFIG_HOME=/x bash -c "$(grep '^CONF_DIR=' "$ROOT/install.sh")"$'\n''echo "$CONF_DIR/snitchd.conf"')
+read_from=$(HOME=/h XDG_CONFIG_HOME=/x SNITCHD_CONFIG="" bash -c '. "$1"; echo "$CONFIG_FILE"' _ "$ROOT/lib/common.sh")
+assert_eq "install: config goes where snitchd reads it" "$read_from" "$installed"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
