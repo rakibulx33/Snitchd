@@ -110,7 +110,11 @@ cmd_status() {
   printf 'snitchd · %s · %s\n\n' "$(host_name)" "$(date '+%Y-%m-%d %H:%M:%S')"
   printf 'memory    %s      available %s%%\n' "${ram_line%%|*}" "$(kv_get avail_pct "$mem")"
   printf 'swap      %s\n' "${ram_line#*|}"
-  printf 'cpu       %s%%    load %s %s %s   (%s cpus)\n' "$(kv_get cpu_pct "$usage")" "$(kv_get load1 "$load")" "$(kv_get load5 "$load")" "$(kv_get load15 "$load")" "$(kv_get ncpu "$usage")"
+  if [ "$(kv_get ncpu "$usage")" -gt 0 ] 2>/dev/null; then
+    printf 'cpu       %s%%    load %s %s %s   (%s cpus)\n' "$(kv_get cpu_pct "$usage")" "$(kv_get load1 "$load")" "$(kv_get load5 "$load")" "$(kv_get load15 "$load")" "$(kv_get ncpu "$usage")"
+  else
+    printf 'cpu       unavailable (cannot read %s/stat)\n' "$PROC"
+  fi
   printf 'procs     %s total · R %s · S %s · D %s · T %s · I %s · Z %s\n' "$(kv_get total "$counts")" "$(kv_get R "$counts")" "$(kv_get S "$counts")" "$(kv_get D "$counts")" "$(kv_get T "$counts")" "$(kv_get I "$counts")" "$(kv_get Z "$counts")"
   if [ -n "$zrow" ]; then
     local zpid zppid zcomm zpcomm
