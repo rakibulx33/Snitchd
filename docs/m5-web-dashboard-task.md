@@ -4,6 +4,8 @@ From the team leader (M4), 2026-12-07.
 
 ## Goal
 
+All dashboard work, web and terminal, is yours. Telegram control is the leader's part: do not build it.
+
 `snitchd dashboard` opens a web page in the browser. From that page the user can see, configure and control
 everything snitchd does.
 
@@ -34,9 +36,12 @@ stdout is redirected to a file. In `lib/dash.sh`:
 
 `install.sh` already copies everything in `lib/`.
 
-**Language:** the repo rule is "Bash only". The leader must add an exception for `lib/web.py` before you start
-this part. The collectors stay in Bash: the server calls snitchd's own functions and commands, and does not
-read `/proc` itself.
+**Language:** `AGENTS.md` allows Python 3 (standard library only) for `lib/web.py`. The collectors stay in
+Bash: the server calls snitchd's own functions and commands, and does not read `/proc` itself.
+
+**Settings:** read them with `snitchd config get` and change them only with `snitchd config set KEY` (value on
+standard input). Never write the config file yourself. The leader builds this command; until it is on `main`,
+build the other pages first.
 
 ## What the page must do
 
@@ -55,8 +60,7 @@ read `/proc` itself.
 3. Refuse requests whose `Host` header is not `127.0.0.1:<port>` or `localhost:<port>`.
 4. Anything that changes something uses POST.
 5. Never send the Telegram bot token to the browser. The page may set a new one, not read the old one.
-6. Keep the config file at permissions `600`. Check every value before writing it. snitchd reads this file,
-   so a bad value must be rejected, not saved.
+6. Never write the config file directly. Use `snitchd config set`, and show its error when it refuses a value.
 7. Run commands as a list of arguments, never through a shell string.
 8. Killing goes through `snitchd kill`, so PID 1, zombies and other users' processes stay refused. The page
    asks for confirmation first, and asks again before SIGKILL.

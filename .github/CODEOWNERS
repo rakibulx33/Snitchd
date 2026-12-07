@@ -12,6 +12,8 @@
 /lib/common.sh @rakibulx33
 /lib/rules.sh @rakibulx33
 /lib/notify.sh @rakibulx33
+/lib/tgbot.sh @rakibulx33
+/tests/test_bot.sh @rakibulx33
 /lib/report.sh @rakibulx33
 /tests/test_rules.sh @rakibulx33
 /config/ @rakibulx33

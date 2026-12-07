@@ -83,6 +83,8 @@ Later changes ("Sohan, change the zombie rule"): `workflows/modify.md` (new shor
 ## 6. Code rules for snitchd itself
 
 - Bash only, `set -uo pipefail` (not `-e`). Function prefixes: `mem_`, `proc_`, `cpu_`.
+  Two exceptions, Python 3 standard library only: the web server `lib/web.py` (M5), and short `python3 -I`
+  snippets that read Telegram's JSON in the bot (M4, as `scripts/telegram-setup.sh` already does).
 - Read kernel files only through `PROC="${SNITCHD_PROC:-/proc}"`. No `ps`, `top`, `free`, `htop`, `pgrep`.
 - Skip a process quietly if its `/proc/<pid>` folder disappears while reading.
 - Done means: works on a fake `/proc` fixture, shellcheck is clean, tests written and passing,

@@ -194,6 +194,15 @@ Timestamps use ISO format from date '+%Y-%m-%dT%H:%M:%S' so files sort and plot 
   snitchd install /                          add or remove the cron job                            M4
   uninstall
 
+  Version 2 (docs/build-plan.md, "Version 2"):
+
+  snitchd dashboard                          opens the web app on 127.0.0.1                                M5
+  snitchd dashboard --terminal               the live terminal view described above                        M5
+  snitchd config get                         prints KEY=value lines; the token only as set / not set       M4
+  snitchd config set KEY                     reads the value from standard input; refuses a bad value      M4
+                                             (exit code 1) and leaves the file unchanged
+  snitchd bot [install|uninstall]            Telegram control; run it, or add / remove its service         M4
+
 5.6 Coding rules
  • Start every script with #!/usr/bin/env bash and set -uo pipefail . (Not -e : processes vanish while
    we read them, and that must not crash snitchd.)

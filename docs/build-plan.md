@@ -414,3 +414,47 @@ M5.5 Done when
    process whose stat says state Z; we point SNITCHD_PROC at it.
 
 ```
+
+## Version 2 - web app and Telegram control
+
+Decided by the team leader on 2026-12-07. Collectors and engine stay as they are.
+
+| Part | Owner | Files |
+|---|---|---|
+| Settings command (`config get`, `config set`) | M4 | `lib/common.sh`, `bin/snitchd`, `tests/test_rules.sh` |
+| Telegram control (`bot`) | M4 | `lib/tgbot.sh`, `bin/snitchd`, `systemd/snitchd-bot.service`, `tests/test_bot.sh` |
+| All dashboard work, web and terminal | M5 | `lib/web.py`, `lib/web.html`, `lib/dash.sh`, `tests/test_web.sh`, `README.md` |
+
+Order: the settings command first, because the web app and the bot both use it. M5 can build the other pages
+at the same time. Details for M5: `docs/m5-web-dashboard-task.md`.
+
+### Settings command
+
+- The config file is run as shell code, so every key has a strict pattern. Anything else is refused.
+- The value comes from standard input, so a token never shows in the process list.
+- The file is replaced in one step and keeps permissions 600.
+- Changing the sample interval also rewrites the cron line, if there is one.
+
+### Telegram control
+
+| Message | Action |
+|---|---|
+| `/help`, `/status`, `/top`, `/zombies`, `/report` | view |
+| `/settings`, `/set KEY VALUE` | alert limits, cool-down, report hour, interval only |
+| `/sampling on` or `off` | add or remove the cron job |
+| `/kill PID`, then `/confirm CODE` | kill with confirmation |
+
+- Obeys only the private chat in `TELEGRAM_CHAT_ID`. Ignores everyone else.
+- Ignores messages older than 60 seconds, so old commands never run again.
+- The confirm code is random, works once and expires in 60 seconds. SIGKILL needs a second confirm.
+- Same refusals as `snitchd kill`. Message text is never run as a command.
+- The token, chat id and email cannot be changed from Telegram.
+
+### Done when
+
+- [ ] `snitchd dashboard` opens the web app and every area in the task file works
+- [ ] A bad setting value is refused and nothing runs
+- [ ] A message from another chat, an old message or a wrong code does nothing
+- [ ] From the phone: `/status`, change one limit, kill a test process
+- [ ] `make test` passes
+
