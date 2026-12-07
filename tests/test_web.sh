@@ -194,45 +194,19 @@ kill -TERM "$WEB_PID" 2>/dev/null || true
 wait "$WEB_PID" 2>/dev/null || true
 WEB_PID=""
 
-# --- Test 2: Mock snitchd config get/set + token secrecy + bad setting refusal ---
+# --- Test 2: Real snitchd config get/set + token secrecy + bad setting refusal ---
 CONF_FILE="$TMP_TEST/snitchd.conf"
 cat > "$CONF_FILE" <<'EOF'
 CPU_MAX_PCT=90
-TELEGRAM_BOT_TOKEN="SUPER_SECRET_TOKEN_XYZ"
+TELEGRAM_BOT_TOKEN="123456:SUPER_SECRET_TOKEN_XYZ"
 TELEGRAM_CHAT_ID="12345"
 EOF
 chmod 600 "$CONF_FILE"
 
-MOCK_BIN="$TMP_TEST/mock_snitchd"
-cat > "$MOCK_BIN" <<EOF
-#!/usr/bin/env bash
-set -uo pipefail
-CONF="$CONF_FILE"
-if [ "\${1:-}" = "config" ] && [ "\${2:-}" = "get" ]; then
-  cat "\$CONF"
-  exit 0
-fi
-if [ "\${1:-}" = "config" ] && [ "\${2:-}" = "set" ]; then
-  key="\${3:-}"
-  IFS= read -r val || val=""
-  if [ "\$key" = "CPU_MAX_PCT" ] && ! [[ "\$val" =~ ^[0-9]+$ ]]; then
-    echo "invalid number for CPU_MAX_PCT" >&2
-    exit 1
-  fi
-  grep -v "^\${key}=" "\$CONF" > "\$CONF.tmp" || true
-  printf '%s=%s\n' "\$key" "\$val" >> "\$CONF.tmp"
-  mv "\$CONF.tmp" "\$CONF"
-  echo "updated \$key"
-  exit 0
-fi
-exit 1
-EOF
-chmod +x "$MOCK_BIN"
-
 LOG2="$TMP_TEST/web2.log"
 SNITCHD_PROC="$FX/basic" \
 SNITCHD_STATE="$STATE_TMP" \
-SNITCHD_BIN="$MOCK_BIN" \
+SNITCHD_CONFIG="$CONF_FILE" \
 SNITCHD_WEB_NO_BROWSER=1 \
 python3 "$ROOT/lib/web.py" --port 0 --no-browser --secs 0.01 > "$LOG2" 2>&1 &
 WEB_PID=$!
@@ -288,7 +262,7 @@ st_ok, _ = req("/api/settings", method="POST", body=json.dumps({"key": "CPU_MAX_
 with open(conf_path, "r", encoding="utf-8") as fh:
     after_ok = fh.read()
 print(f"good_set_status={st_ok}")
-print(f"good_set_saved={'CPU_MAX_PCT=85' in after_ok}")
+print(f"good_set_saved={'CPU_MAX_PCT=\"85\"' in after_ok or 'CPU_MAX_PCT=85' in after_ok}")
 PYEOF
 )
 
