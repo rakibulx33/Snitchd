@@ -1,0 +1,11 @@
+# Telegram control. Install with "snitchd bot install", remove with "snitchd bot uninstall".
+[Unit]
+Description=snitchd: control from Telegram
+
+[Service]
+ExecStart=%h/.local/bin/snitchd bot
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
