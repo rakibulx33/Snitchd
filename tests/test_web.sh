@@ -169,6 +169,10 @@ print(f"report_ok={rres.get('ok')}")
 with open(html_path, "r", encoding="utf-8") as fh:
     html_src = fh.read()
 print(f"no_innerhtml={'innerHTML' not in html_src}")
+print(f"has_midnight_theme={'--bg:#070711' in html_src or '--bg: #070711' in html_src}")
+print(f"has_sidebar={'class=\"sidebar\"' in html_src}")
+print(f"has_cpu_process_art={'class=\"hero-art\"' in html_src and 'cpu-chip-visual' in html_src}")
+print(f"sidebar_tabs_sync={'x.dataset.tab === activeTab' in html_src}")
 PYEOF
 )
 
@@ -189,6 +193,10 @@ assert_has "POST /api/kill PID 1 refused" "$PY_TEST_OUT" "kill1_ok=False"
 assert_has "POST /api/kill PID 1 explains why" "$PY_TEST_OUT" "kill1_msg=True"
 assert_has "POST /api/control/report dry-run succeeds" "$PY_TEST_OUT" "report_ok=True"
 assert_has "web.html avoids innerHTML" "$PY_TEST_OUT" "no_innerhtml=True"
+assert_has "web.html uses Midnight Purple palette" "$PY_TEST_OUT" "has_midnight_theme=True"
+assert_has "web.html renders navigation sidebar" "$PY_TEST_OUT" "has_sidebar=True"
+assert_has "web.html renders CPU process artwork" "$PY_TEST_OUT" "has_cpu_process_art=True"
+assert_has "sidebar and main tabs share active state" "$PY_TEST_OUT" "sidebar_tabs_sync=True"
 
 kill -TERM "$WEB_PID" 2>/dev/null || true
 wait "$WEB_PID" 2>/dev/null || true
