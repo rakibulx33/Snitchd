@@ -1,0 +1,21 @@
+# snitchd configuration. install.sh copies this file to ~/.config/snitchd/snitchd.conf with permissions 600.
+# The file holds your Telegram token, so snitchd refuses to start if other users can read it.
+# Every line is optional: a missing line uses the default shown here.
+
+SAMPLE_INTERVAL_MIN=5          # how often cron runs "snitchd sample" (1 to 59 minutes)
+MEM_AVAIL_MIN_PCT=10           # alert when available RAM drops below this percent
+SWAP_USED_MAX_PCT=50           # alert when swap used goes above this percent
+CPU_MAX_PCT=90                 # must be exceeded in 2 samples in a row
+PROC_RSS_MAX_MB=2048           # one process using more than this is a hog
+ALERT_COOLDOWN_MIN=60          # the same alert at most once per hour
+DAILY_REPORT_HOUR=21           # send the daily summary after 9 PM (0 to 23)
+
+# Telegram: message @BotFather -> /newbot -> copy the token. Send any message to your new bot, then open
+# https://api.telegram.org/bot<TOKEN>/getUpdates and copy the number after "chat":{"id":
+TELEGRAM_ENABLED=1
+TELEGRAM_BOT_TOKEN=""
+TELEGRAM_CHAT_ID=""
+
+# Email (optional): install msmtp and configure it with a Gmail app password, then switch this on.
+EMAIL_ENABLED=0
+EMAIL_TO=""

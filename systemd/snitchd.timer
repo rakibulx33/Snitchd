@@ -1,0 +1,11 @@
+# Runs snitchd.service every 5 minutes. A timer that missed a run (laptop was asleep) does not pile up runs.
+[Unit]
+Description=Run snitchd sample every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

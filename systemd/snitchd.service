@@ -1,0 +1,8 @@
+# Alternative to cron: use this timer OR "snitchd install" (cron), not both.
+# Install: cp systemd/snitchd.* ~/.config/systemd/user/ && systemctl --user enable --now snitchd.timer
+[Unit]
+Description=snitchd: take one sample (memory, CPU, processes) and check the alert rules
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/snitchd sample
