@@ -492,5 +492,64 @@ printf '*/5 * * * * old sample # snitchd-sample\n' > "$T/tab"
   printf '7' | cmd_config set SAMPLE_INTERVAL_MIN >/dev/null 2>&1 )
 assert_has "config set: new interval goes into the cron line" "$(cat "$T/tab")" "*/7 * * * *"
 
+# ------------------------------------------------------------------ bugs 4 to 9 and the guard hook
+
+# bug 4: zombie memory from long ago (before a reboot) must not count as "the previous sample"
+reset_state
+healthy_mem
+SAMPLE_ZOMBIES=$'4127\t4120\tzombie_maker\tbash'
+echo 4127 > "$STATE_DIR/seen_zombies"; touch -d '3 days ago' "$STATE_DIR/seen_zombies"
+assert_eq "bug 4: old zombie memory makes no alert" "" "$(rules_check)"
+assert_has "bug 4: the next sample alerts" "$(rules_check)" "ZOMBIE SPOTTED"
+
+# bug 7: the previous CPU value counts only when it is recent
+reset_state
+{ log_header cpu.csv; echo "2000-01-01T00:00:00,96.0,0,0,0,0,1,x,1"; } > "$STATE_DIR/cpu.csv"
+assert_eq "bug 7: a fresh row gives the previous value" "96.0" "$(prev_cpu_pct)"
+touch -d '1 day ago' "$STATE_DIR/cpu.csv"
+assert_eq "bug 7: an old row is ignored" "" "$(prev_cpu_pct)"
+
+# bug 8: a report that was not sent before midnight is sent for that day later
+reset_state
+yday=$(date -d yesterday '+%Y-%m-%d')
+{ log_header memory.csv; echo "${yday}T10:00:00,1000,500,500,50.0,0,0.0,1,chrome,100"; } > "$STATE_DIR/memory.csv"
+date -d '2 days ago' '+%Y-%m-%d' > "$STATE_DIR/last_report"
+DAILY_REPORT_HOUR=24
+out=$(maybe_daily_report)
+assert_has "bug 8: yesterday's missed report is sent" "$out" "$(date -d yesterday '+%d %b %Y')"
+maybe_daily_report >/dev/null
+assert_eq "bug 8: yesterday is marked as sent" "$yday" "$(cat "$STATE_DIR/last_report")"
+assert_eq "bug 8: it is sent only once" "" "$(maybe_daily_report)"
+
+# bug 5: unreadable CPU data is "unavailable", not 0%
+mkdir -p "$T/nocpu"; cp -r "$T/proc/." "$T/nocpu/"; rm "$T/nocpu/stat"
+out=$(SNITCHD_PROC="$T/nocpu" SNITCHD_STATE="$T/state" SNITCHD_CONFIG="$T/none.conf" SNITCHD_SAMPLE_SECS=0 bash "$ROOT/bin/snitchd" status 2>&1)
+assert_has "bug 5: status says cpu unavailable" "$out" "cpu       unavailable"
+
+# bug 6: a symlink to a private config is fine, and config set keeps the link
+printf 'CPU_MAX_PCT=61\n' > "$T/real.conf"; chmod 600 "$T/real.conf"; ln -sf "$T/real.conf" "$T/link.conf"
+lnk() { SNITCHD_CONFIG="$T/link.conf" SNITCHD_STATE="$T/state" bash "$ROOT/bin/snitchd" config "$@" 2>&1; }
+assert_has "bug 6: symlinked private config is read" "$(lnk get)" "CPU_MAX_PCT=61"
+printf 62 | lnk set CPU_MAX_PCT >/dev/null
+assert_eq "bug 6: still a symlink after config set" "yes" "$([ -L "$T/link.conf" ] && echo yes || echo no)"
+assert_has "bug 6: the real file got the value" "$(cat "$T/real.conf")" 'CPU_MAX_PCT="62"'
+chmod 644 "$T/real.conf"
+assert_has "bug 6: a readable target is still refused" "$(lnk get)" "can be read by other users"
+
+# bug 9: uninstall also switches off the systemd timer
+mkdir -p "$T/home/.config/systemd/user"; : > "$T/home/.config/systemd/user/snitchd.timer"; : > "$T/systemctl.log"
+( HOME="$T/home"; STATE_DIR="$T/state"
+  systemctl() { echo "$*" >> "$T/systemctl.log"; }
+  crontab() { if [ "$1" = -l ]; then true; else cat >/dev/null; fi; }
+  cmd_uninstall >/dev/null )
+assert_has "bug 9: the timer is disabled" "$(cat "$T/systemctl.log")" "--user disable --now snitchd.timer"
+
+# guard hook: no way into ~/.ssh by changing folder first
+guard() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" \
+  | CLAUDE_PROJECT_DIR="$ROOT" python3 "$ROOT/.claude/hooks/guard.py" >/dev/null 2>&1; echo $?; }
+assert_eq "guard: cd into .ssh then read is blocked" "2" "$(guard 'cd ~/.ssh && cat id_ed25519')"
+assert_eq "guard: pushd into .ssh is blocked" "2" "$(guard 'pushd /home/u/.ssh; head id_rsa')"
+assert_eq "guard: showing public keys still works" "0" "$(guard 'cat ~/.ssh/id_ed25519.pub')"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

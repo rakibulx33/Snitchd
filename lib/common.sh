@@ -67,6 +67,12 @@ load_config() {
   config_validate
 }
 
+# file_fresh FILE: true when FILE was written within the last two sample intervals.
+# Older data is from before a pause or a reboot, so it is not "the previous sample".
+file_fresh() {
+  [ -n "$(find "$1" -maxdepth 0 -mmin -$((2 * ${SAMPLE_INTERVAL_MIN:-5} + 1)) 2>/dev/null)" ]
+}
+
 # ---------------------------------------------------------------- snitchd config get / set
 
 CONFIG_KEYS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN
