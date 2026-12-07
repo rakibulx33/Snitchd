@@ -420,5 +420,37 @@ kept=$(printf '0 1 * * * backup.sh\n%s\n' "$line" | cron_strip)
 assert_eq "cron: strip removes only our line" "0 1 * * * backup.sh" "$kept"
 assert_eq "cron: strip on an empty crontab does not fail" "" "$(printf '' | cron_strip)"
 
+# ------------------------------------------------------------------ regressions
+
+# several zombies share one message, so only one event row may count as a sent alert
+reset_state
+healthy_mem
+SAMPLE_ZOMBIES=$'101\t50\ta\tp\n102\t50\tb\tp\n103\t50\tc\tp'
+rules_check >/dev/null
+rules_check >/dev/null
+assert_eq "zombies: every zombie still gets an event row" "3" "$(events_count)"
+assert_eq "zombies: one message counts as one sent alert" "1" "$(awk -F, 'NR > 1 && $7 == 1 { n++ } END { print n + 0 }' "$STATE_DIR/events.csv")"
+log_row memory.csv "$(now_iso),1,1,1,50.0,0,0.0,1,x,1"
+out=$(report_build)
+assert_has "zombies: report counts one alert" "$out" "1 sent (zombie ×1)"
+assert_has "zombies: report still counts three zombies" "$out" "3 zombies seen"
+
+# a leading zero must not be read as an octal number
+CONFIG_FILE="$T/zero.conf"
+printf 'PROC_RSS_MAX_MB=0900\nDAILY_REPORT_HOUR=08\nALERT_COOLDOWN_MIN=009\n' > "$CONFIG_FILE"; chmod 600 "$CONFIG_FILE"
+out=$( (load_config; echo "$PROC_RSS_MAX_MB $DAILY_REPORT_HOUR $ALERT_COOLDOWN_MIN") 2>&1 )
+assert_eq "config: leading zeros are read as decimal" "900 8 9" "$out"
+reset_state
+healthy_mem
+SAMPLE_TOP_MEM=$'77\t3000000\thog'
+out=$( (load_config; rules_check) 2>&1 )
+assert_has "config: ram_hog works with a leading zero limit" "$out" "RAM HOG"
+
+# the installer must create the config where snitchd reads it (contract 5.3), even with XDG_CONFIG_HOME set
+# (only the CONF_DIR line is evaluated: running install.sh here could change the real crontab)
+installed=$(HOME=/h XDG_CONFIG_HOME=/x bash -c "$(grep '^CONF_DIR=' "$ROOT/install.sh")"$'\n''echo "$CONF_DIR/snitchd.conf"')
+read_from=$(HOME=/h XDG_CONFIG_HOME=/x SNITCHD_CONFIG="" bash -c '. "$1"; echo "$CONFIG_FILE"' _ "$ROOT/lib/common.sh")
+assert_eq "install: config goes where snitchd reads it" "$read_from" "$installed"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

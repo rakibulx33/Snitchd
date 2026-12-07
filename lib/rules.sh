@@ -136,5 +136,6 @@ rules_zombies() {
   for row in "${rows[@]}"; do
     IFS=$'\t' read -r zpid zcomm zdetail <<< "$row"
     rule_log zombie low "$zpid" "$zcomm" "$zdetail"
+    RULE_NOTIFIED=0   # one message was sent, so only the first row counts as a sent alert
   done
 }

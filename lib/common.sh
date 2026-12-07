@@ -41,6 +41,8 @@ config_validate() {
   for k in SAMPLE_INTERVAL_MIN PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR; do
     v="${!k}"
     [[ "$v" =~ ^[0-9]+$ ]] || die "config: $k must be a whole number (got '$v')"
+    # bash reads 0900 as an octal number and fails, so store it as decimal (900)
+    printf -v "$k" '%d' "$((10#$v))"
   done
   for k in MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT; do
     v="${!k}"
