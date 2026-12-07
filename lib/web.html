@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>snitchd — Web Dashboard</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #10182b;
+    --panel-2: #152038;
+    --border: #2a395c;
+    --accent: #7c5cff;
+    --cyan: #22d3ee;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --text: #e6edf7;
+    --muted: #8fa1c2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #161d3a 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 18px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--panel); margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    font-family: var(--mono); font-weight: 800; font-size: 20px; letter-spacing: 2px;
+    color: var(--cyan);
+  }
+  .subtitle { color: var(--muted); font-size: 13px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2);
+    font-size: 13px; font-family: var(--mono);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+  .dot.off { background: var(--yellow); }
+  nav {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+  }
+  .tab-btn {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    font-size: 14px; transition: 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--cyan); }
+  .tab-btn.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-danger { background: rgba(248, 113, 113, 0.15); border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: #090d16; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; }
+  .banner {
+    padding: 12px 16px; border-radius: 10px; border: 1px solid var(--green);
+    background: rgba(52, 211, 153, 0.1); margin-bottom: 14px;
+    font-family: var(--mono); font-size: 13px;
+  }
+  .banner.alert { border-color: var(--red); background: rgba(248, 113, 113, 0.14); color: #fecaca; }
+  .banner.warn { border-color: var(--yellow); background: rgba(251, 191, 36, 0.12); color: #fde68a; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 15px 17px;
+  }
+  .card h2 {
+    margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--cyan); font-family: var(--mono);
+  }
+  .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.06); font-size: 13px; }
+  .kv:last-child { border-bottom: none; }
+  .kv span:first-child { color: var(--muted); }
+  .kv span:last-child { font-family: var(--mono); }
+  .meter { margin-bottom: 12px; }
+  .meter-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; font-family: var(--mono); }
+  .bar-bg { height: 11px; background: #090e1c; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.25s; background: var(--green); }
+  .bar-fill.yellow { background: var(--yellow); }
+  .bar-fill.red { background: var(--red); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 12px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: var(--mono); }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  th { color: var(--cyan); font-size: 12px; text-transform: uppercase; }
+  pre {
+    background: #070b15; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; overflow: auto; max-height: 360px; font-family: var(--mono);
+    font-size: 12px; line-height: 1.45; margin: 0; white-space: pre-wrap; word-break: break-word;
+  }
+  .hidden { display: none !important; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .setting-row {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 13px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .setting-row label { font-family: var(--mono); font-size: 12px; color: var(--cyan); display: flex; justify-content: space-between; }
+  .setting-row small { color: var(--muted); font-size: 12px; }
+  .setting-ctrl { display: flex; gap: 8px; align-items: center; }
+  input[type="text"], input[type="password"], input[type="number"], select {
+    width: 100%; background: #090e1c; color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-family: var(--mono); font-size: 13px;
+  }
+  svg.chart { width: 100%; height: 180px; background: #080d1a; border: 1px solid var(--border); border-radius: 8px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 7, 15, 0.78);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 12px;
+    max-width: 480px; width: 100%; padding: 18px;
+  }
+  .modal h3 { margin: 0 0 10px 0; color: var(--red); font-family: var(--mono); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .toast {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-family: var(--mono); font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .toast.err { border-color: var(--red); color: #fecaca; }
+  .toast.ok { border-color: var(--green); color: #bbf7d0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">SNITCHD</div>
+      <div class="subtitle" id="hdrMeta">Linux Process Watchdog — Web Dashboard</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="status-pill"><span class="dot" id="cronDot"></span><span id="cronLabel">Sampling: checking...</span></div>
+      <div class="status-pill"><span id="lastUpdate">Updated: --</span></div>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="live">Live</button>
+    <button class="tab-btn" data-tab="history">History</button>
+    <button class="tab-btn" data-tab="processes">Processes</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+    <button class="tab-btn" data-tab="control">Control</button>
+    <div class="toolbar">
+      <button class="btn" id="btnPause">Pause Auto-Refresh</button>
+      <button class="btn btn-primary" id="btnRefresh">Refresh</button>
+    </div>
+  </nav>
+
+  <div id="alertBanner" class="banner">Loading live status...</div>
+
+  <!-- LIVE TAB -->
+  <section id="tab-live">
+    <div class="grid-3">
+      <div class="card">
+        <h2>System Overview</h2>
+        <div class="kv"><span>Hostname</span><span id="sysHost">-</span></div>
+        <div class="kv"><span>Uptime</span><span id="sysUptime">-</span></div>
+        <div class="kv"><span>Kernel</span><span id="sysKernel">-</span></div>
+        <div class="kv"><span>Load Avg</span><span id="sysLoad">-</span></div>
+        <div class="kv"><span>Threads</span><span id="sysThreads">-</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Memory &amp; Swap</h2>
+        <div class="meter">
+          <div class="meter-head"><span>RAM Used</span><span id="ramText">-</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="ramBar"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-head"><span>Swap Used</span><span id="swapText">-</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="swapBar"></div></div>
+        </div>
+        <div class="kv"><span>Available RAM</span><span id="ramAvail">-</span></div>
+      </div>
+
+      <div class="card">
+        <h2>CPU &amp; Process States</h2>
+        <div class="meter">
+          <div class="meter-head"><span>CPU Utilisation</span><span id="cpuText">-</span></div>
+          <div class="bar-bg"><div class="bar-fill" id="cpuBar"></div></div>
+        </div>
+        <div class="kv"><span>CPU Cores</span><span id="cpuCores">-</span></div>
+        <div class="chips" id="stateChips" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Top Memory Consumers</h2>
+        <table>
+          <thead><tr><th>PID</th><th>User</th><th>Command</th><th>RSS</th><th></th></tr></thead>
+          <tbody id="topMemBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Top CPU Consumers</h2>
+        <table>
+          <thead><tr><th>PID</th><th>User</th><th>Command</th><th>CPU%</th><th></th></tr></thead>
+          <tbody id="topCpuBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY TAB -->
+  <section id="tab-history" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Memory Available % (CSV)</h2>
+        <svg id="memChart" class="chart" viewBox="0 0 600 180"></svg>
+        <div class="subtitle" id="memChartInfo" style="margin-top:6px;"></div>
+      </div>
+      <div class="card">
+        <h2>CPU Usage % (CSV)</h2>
+        <svg id="cpuChart" class="chart" viewBox="0 0 600 180"></svg>
+        <div class="subtitle" id="cpuChartInfo" style="margin-top:6px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Alert Events History (events.csv)</h2>
+      <table>
+        <thead><tr><th>Timestamp</th><th>Rule</th><th>Severity</th><th>PID</th><th>Command</th><th>Detail</th><th>Notified</th></tr></thead>
+        <tbody id="eventsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PROCESSES TAB -->
+  <section id="tab-processes" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Zombie Processes</h2>
+        <table>
+          <thead><tr><th>PID</th><th>PPID</th><th>Command</th><th>Parent</th><th>Action</th></tr></thead>
+          <tbody id="zombieBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Orphan Processes</h2>
+        <table>
+          <thead><tr><th>PID</th><th>PPID</th><th>Command</th><th>Action</th></tr></thead>
+          <tbody id="orphanBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <h2>All Processes</h2>
+      <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+        <input type="text" id="procSearch" placeholder="Filter by PID, user, or command..." style="max-width:340px;">
+        <input type="number" id="manualKillPid" placeholder="PID to kill" style="max-width:150px;">
+        <button class="btn btn-danger" id="btnManualKill">Kill PID</button>
+      </div>
+      <div style="max-height:300px; overflow:auto;">
+        <table>
+          <thead><tr><th>PID</th><th>PPID</th><th>State</th><th>User</th><th>Command</th><th></th></tr></thead>
+          <tbody id="allProcBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Process Tree</h2>
+      <div style="display:flex; gap:10px; margin-bottom:10px;">
+        <input type="number" id="treePid" placeholder="Optional root PID" style="max-width:180px;">
+        <button class="btn" id="btnLoadTree">Load Tree</button>
+      </div>
+      <pre id="treeOutput">Click "Load Tree" or switch to Processes tab to load.</pre>
+    </div>
+  </section>
+
+  <!-- SETTINGS TAB -->
+  <section id="tab-settings" class="hidden">
+    <div class="banner warn hidden" id="settingsSupportBanner"></div>
+    <div class="card">
+      <h2>Watchdog Configuration</h2>
+      <p class="subtitle" style="margin-top:0;">
+        Changes go through <code>snitchd config set</code>. The Telegram bot token is write-only and is never sent back to the browser.
+      </p>
+      <div class="form-grid" id="settingsForm"></div>
+      <div id="settingsToast" class="toast hidden"></div>
+    </div>
+  </section>
+
+  <!-- CONTROL TAB -->
+  <section id="tab-control" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Scheduled Sampling (Cron)</h2>
+        <p class="subtitle" id="cronControlDesc">Manage the <code>snitchd sample</code> cron job.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnCronOn">Turn Sampling ON (install)</button>
+          <button class="btn btn-danger" id="btnCronOff">Turn Sampling OFF (uninstall)</button>
+        </div>
+        <div id="cronToast" class="toast hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>Alerts &amp; Daily Report</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn" id="btnTestAlert">Send Test Alert</button>
+          <button class="btn" id="btnReportPreview">Preview Daily Report</button>
+          <button class="btn btn-primary" id="btnReportSend">Send Daily Report</button>
+        </div>
+        <pre id="controlOutput">Run an action above to inspect output.</pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- KILL CONFIRMATION MODAL -->
+<div id="killModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 id="killModalTitle">Confirm Terminate</h3>
+    <pre id="killModalMsg"></pre>
+    <div class="modal-actions">
+      <button class="btn" id="killCancelBtn">Cancel</button>
+      <button class="btn btn-danger" id="killConfirmBtn">Send SIGTERM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const params = new URLSearchParams(window.location.search);
+  const KEY = params.get("key") || "";
+  let activeTab = "live";
+  let paused = false;
+  let timer = null;
+  let lastLive = null;
+  let killFlow = null;
+
+  const SETTING_META = [
+    { key: "SAMPLE_INTERVAL_MIN", label: "Sample Interval (min)", desc: "How often cron runs snitchd sample (1-59)", type: "number" },
+    { key: "MEM_AVAIL_MIN_PCT", label: "Min Available RAM (%)", desc: "Alert when available RAM drops below this %", type: "number" },
+    { key: "SWAP_USED_MAX_PCT", label: "Max Swap Used (%)", desc: "Alert when swap usage exceeds this %", type: "number" },
+    { key: "CPU_MAX_PCT", label: "Max CPU (%)", desc: "Must be exceeded in 2 consecutive samples", type: "number" },
+    { key: "PROC_RSS_MAX_MB", label: "Max Process RSS (MB)", desc: "Flag single process using more RAM than this", type: "number" },
+    { key: "ALERT_COOLDOWN_MIN", label: "Alert Cooldown (min)", desc: "Minimum minutes between repeat alerts", type: "number" },
+    { key: "DAILY_REPORT_HOUR", label: "Daily Report Hour (0-23)", desc: "Hour of day to send summary report", type: "number" },
+    { key: "TELEGRAM_ENABLED", label: "Telegram Enabled (0/1)", desc: "1 = enabled, 0 = disabled", type: "select", options: ["1", "0"] },
+    { key: "TELEGRAM_BOT_TOKEN", label: "Telegram Bot Token", desc: "Write-only. Leave blank to keep existing token.", type: "password" },
+    { key: "TELEGRAM_CHAT_ID", label: "Telegram Chat ID", desc: "Private chat ID for alerts and bot control", type: "text" },
+    { key: "EMAIL_ENABLED", label: "Email Enabled (0/1)", desc: "1 = enabled via msmtp, 0 = disabled", type: "select", options: ["0", "1"] },
+    { key: "EMAIL_TO", label: "Email Recipient", desc: "Destination address for email alerts", type: "text" }
+  ];
+
+  async function api(path, opts) {
+    const o = opts || {};
+    const headers = Object.assign({}, o.headers || {}, { "X-Snitchd-Key": KEY });
+    if (o.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    const res = await fetch(path, { method: o.method || "GET", headers, body: o.body });
+    const data = await res.json().catch(() => ({ ok: false, error: "Invalid server JSON" }));
+    return { status: res.status, data };
+  }
+
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function levelClass(pct) {
+    const v = Number(pct) || 0;
+    if (v >= 85) return "red";
+    if (v >= 60) return "yellow";
+    return "";
+  }
+
+  function setBar(barEl, pct) {
+    const v = Math.max(0, Math.min(100, Number(pct) || 0));
+    barEl.style.width = v.toFixed(1) + "%";
+    barEl.className = "bar-fill " + levelClass(v);
+  }
+
+  function fmtGib(kb) {
+    return ((Number(kb) || 0) / 1048576).toFixed(1);
+  }
+
+  function fmtMemShort(kb) {
+    const v = Number(kb) || 0;
+    if (v >= 104858) return (v / 1048576).toFixed(1) + "G";
+    return Math.round(v / 1024) + "M";
+  }
+
+  function makeKillBtn(pid, comm, label) {
+    const btn = el("button", label || "Kill", "btn btn-danger btn-sm");
+    btn.addEventListener("click", () => openKillTerm(pid, comm));
+    return btn;
+  }
+
+  function renderLive(d) {
+    lastLive = d;
+    document.getElementById("sysHost").textContent = d.host || "-";
+    document.getElementById("sysUptime").textContent = d.uptime || "-";
+    document.getElementById("sysKernel").textContent = d.kernel || "-";
+    document.getElementById("hdrMeta").textContent = "Host: " + (d.host || "-") + " · Kernel: " + (d.kernel || "-");
+    document.getElementById("lastUpdate").textContent = "Updated: " + new Date().toLocaleTimeString();
+
+    const dot = document.getElementById("cronDot");
+    const clbl = document.getElementById("cronLabel");
+    if (d.cron_active) {
+      dot.className = "dot";
+      clbl.textContent = "Sampling: ON (cron)";
+    } else {
+      dot.className = "dot off";
+      clbl.textContent = "Sampling: OFF";
+    }
+
+    const load = d.load || {};
+    document.getElementById("sysLoad").textContent =
+      (load.load1 || "0") + " " + (load.load5 || "0") + " " + (load.load15 || "0");
+    document.getElementById("sysThreads").textContent =
+      (load.running || "0") + " / " + (load.total_threads || "0") + " runnable";
+
+    const mem = d.mem || {};
+    const availPct = Number(mem.avail_pct || 100);
+    const usedPct = Math.max(0, Math.min(100, 100 - availPct));
+    document.getElementById("ramText").textContent =
+      usedPct.toFixed(1) + "% (" + fmtGib(mem.used_kb) + "/" + fmtGib(mem.total_kb) + " GiB)";
+    setBar(document.getElementById("ramBar"), usedPct);
+    document.getElementById("ramAvail").textContent = availPct.toFixed(1) + "%";
+
+    const swapPct = Number(mem.swap_used_pct || 0);
+    document.getElementById("swapText").textContent =
+      swapPct.toFixed(1) + "% (" + fmtGib(mem.swap_used_kb) + "/" + fmtGib(mem.swap_total_kb) + " GiB)";
+    setBar(document.getElementById("swapBar"), swapPct);
+
+    const usage = d.usage || {};
+    const cpuPct = Number(usage.cpu_pct || 0);
+    document.getElementById("cpuText").textContent = cpuPct.toFixed(1) + "%";
+    setBar(document.getElementById("cpuBar"), cpuPct);
+    document.getElementById("cpuCores").textContent = usage.ncpu || "-";
+
+    const chips = document.getElementById("stateChips");
+    clearNode(chips);
+    const counts = d.counts || {};
+    ["total", "R", "S", "D", "T", "Z", "I"].forEach((k) => {
+      chips.appendChild(el("div", k + ": " + (counts[k] || "0"), "chip"));
+    });
+
+    const banner = document.getElementById("alertBanner");
+    if (!d.alert || d.alert === "none") {
+      banner.className = "banner";
+      banner.textContent = "System Healthy — no active threshold alerts.";
+    } else {
+      banner.className = "banner alert";
+      banner.textContent = "ALERT: " + d.alert;
+    }
+
+    const mBody = document.getElementById("topMemBody");
+    clearNode(mBody);
+    (d.top_mem || []).forEach((r) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", r.pid));
+      tr.appendChild(el("td", r.user));
+      tr.appendChild(el("td", r.comm));
+      tr.appendChild(el("td", fmtMemShort(r.rss_kb)));
+      const tdAct = document.createElement("td");
+      tdAct.appendChild(makeKillBtn(r.pid, r.comm, "Kill"));
+      tr.appendChild(tdAct);
+      mBody.appendChild(tr);
+    });
+
+    const cBody = document.getElementById("topCpuBody");
+    clearNode(cBody);
+    (d.top_cpu || []).forEach((r) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", r.pid));
+      tr.appendChild(el("td", r.user));
+      tr.appendChild(el("td", r.comm));
+      tr.appendChild(el("td", r.cpu_pct + "%"));
+      const tdAct = document.createElement("td");
+      tdAct.appendChild(makeKillBtn(r.pid, r.comm, "Kill"));
+      tr.appendChild(tdAct);
+      cBody.appendChild(tr);
+    });
+
+    renderProcessesTab(d);
+  }
+
+  function renderProcessesTab(d) {
+    const zBody = document.getElementById("zombieBody");
+    clearNode(zBody);
+    const zombies = d.zombies || [];
+    if (zombies.length === 0) {
+      const tr = document.createElement("tr");
+      const td = el("td", "No zombie processes detected.");
+      td.colSpan = 5;
+      tr.appendChild(td);
+      zBody.appendChild(tr);
+    } else {
+      zombies.forEach((z) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", z.pid));
+        tr.appendChild(el("td", z.ppid));
+        tr.appendChild(el("td", z.comm));
+        tr.appendChild(el("td", z.parent_comm));
+        const td = document.createElement("td");
+        td.appendChild(makeKillBtn(z.ppid, z.parent_comm, "Kill Parent"));
+        tr.appendChild(td);
+        zBody.appendChild(tr);
+      });
+    }
+
+    const oBody = document.getElementById("orphanBody");
+    clearNode(oBody);
+    const orphans = d.orphans || [];
+    if (orphans.length === 0) {
+      const tr = document.createElement("tr");
+      const td = el("td", "No orphan processes detected.");
+      td.colSpan = 4;
+      tr.appendChild(td);
+      oBody.appendChild(tr);
+    } else {
+      orphans.forEach((o) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", o.pid));
+        tr.appendChild(el("td", o.ppid));
+        tr.appendChild(el("td", o.comm));
+        const td = document.createElement("td");
+        td.appendChild(makeKillBtn(o.pid, o.comm, "Kill"));
+        tr.appendChild(td);
+        oBody.appendChild(tr);
+      });
+    }
+
+    renderProcTable();
+  }
+
+  function renderProcTable() {
+    if (!lastLive) return;
+    const q = (document.getElementById("procSearch").value || "").toLowerCase();
+    const tbody = document.getElementById("allProcBody");
+    clearNode(tbody);
+    const list = (lastLive.procs || []).filter((p) => {
+      if (!q) return true;
+      return (
+        String(p.pid).includes(q) ||
+        String(p.user || "").toLowerCase().includes(q) ||
+        String(p.comm || "").toLowerCase().includes(q)
+      );
+    }).slice(0, 120);
+
+    list.forEach((p) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("td", p.pid));
+      tr.appendChild(el("td", p.ppid));
+      tr.appendChild(el("td", p.state));
+      tr.appendChild(el("td", p.user));
+      tr.appendChild(el("td", p.comm));
+      const td = document.createElement("td");
+      td.appendChild(makeKillBtn(p.pid, p.comm, "Kill"));
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+  }
+
+  function drawLineChart(svgEl, values, color, label) {
+    clearNode(svgEl);
+    const ns = "http://www.w3.org/2000/svg";
+    const W = 600, H = 180, pad = 22;
+
+    for (let g = 0; g <= 4; g++) {
+      const y = pad + ((H - 2 * pad) * g) / 4;
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", pad); line.setAttribute("x2", W - pad);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("stroke", "#1e293b"); line.setAttribute("stroke-width", "1");
+      svgEl.appendChild(line);
+    }
+
+    if (!values.length) {
+      const t = document.createElementNS(ns, "text");
+      t.setAttribute("x", W / 2); t.setAttribute("y", H / 2);
+      t.setAttribute("text-anchor", "middle"); t.setAttribute("fill", "#8fa1c2");
+      t.setAttribute("font-size", "13");
+      t.textContent = "No " + label + " samples recorded yet.";
+      svgEl.appendChild(t);
+      return;
+    }
+
+    const pts = values.map((v, i) => {
+      const x = values.length === 1 ? W / 2 : pad + ((W - 2 * pad) * i) / (values.length - 1);
+      const clamped = Math.max(0, Math.min(100, Number(v) || 0));
+      const y = H - pad - ((H - 2 * pad) * clamped) / 100;
+      return x.toFixed(1) + "," + y.toFixed(1);
+    });
+
+    const poly = document.createElementNS(ns, "polyline");
+    poly.setAttribute("fill", "none");
+    poly.setAttribute("stroke", color);
+    poly.setAttribute("stroke-width", "2.5");
+    poly.setAttribute("points", pts.join(" "));
+    svgEl.appendChild(poly);
+  }
+
+  async function loadHistory() {
+    const { data } = await api("/api/history");
+    if (!data.ok) return;
+
+    const memRows = data.memory || [];
+    const memVals = memRows.map((r) => Number(r.avail_pct || 0));
+    drawLineChart(document.getElementById("memChart"), memVals, "#22d3ee", "memory.csv");
+    document.getElementById("memChartInfo").textContent = memRows.length
+      ? memRows.length + " samples (" + memRows[0].timestamp + " .. " + memRows[memRows.length - 1].timestamp + ")"
+      : "Waiting for snitchd sample runs.";
+
+    const cpuRows = data.cpu || [];
+    const cpuVals = cpuRows.map((r) => Number(r.cpu_pct || 0));
+    drawLineChart(document.getElementById("cpuChart"), cpuVals, "#a78bfa", "cpu.csv");
+    document.getElementById("cpuChartInfo").textContent = cpuRows.length
+      ? cpuRows.length + " samples (" + cpuRows[0].timestamp + " .. " + cpuRows[cpuRows.length - 1].timestamp + ")"
+      : "Waiting for snitchd sample runs.";
+
+    const evBody = document.getElementById("eventsBody");
+    clearNode(evBody);
+    const events = data.events || [];
+    if (!events.length) {
+      const tr = document.createElement("tr");
+      const td = el("td", "No alert events recorded in events.csv yet.");
+      td.colSpan = 7;
+      tr.appendChild(td);
+      evBody.appendChild(tr);
+    } else {
+      events.forEach((ev) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(el("td", ev.timestamp));
+        tr.appendChild(el("td", ev.rule));
+        tr.appendChild(el("td", ev.severity));
+        tr.appendChild(el("td", ev.pid));
+        tr.appendChild(el("td", ev.comm));
+        tr.appendChild(el("td", ev.detail));
+        tr.appendChild(el("td", ev.notified));
+        evBody.appendChild(tr);
+      });
+    }
+  }
+
+  async function loadTree() {
+    const pid = (document.getElementById("treePid").value || "").trim();
+    const qs = pid ? "?pid=" + encodeURIComponent(pid) : "";
+    const { data } = await api("/api/tree" + qs);
+    document.getElementById("treeOutput").textContent = data.ok ? (data.tree || "(empty)") : (data.error || "failed");
+  }
+
+  function showToast(id, msg, isErr) {
+    const box = document.getElementById(id);
+    box.textContent = msg;
+    box.className = "toast " + (isErr ? "err" : "ok");
+  }
+
+  async function loadSettings() {
+    const { data } = await api("/api/settings");
+    if (!data.ok) return;
+
+    const warn = document.getElementById("settingsSupportBanner");
+    if (!data.supported && data.message) {
+      warn.textContent = data.message;
+      warn.classList.remove("hidden");
+    } else {
+      warn.classList.add("hidden");
+    }
+
+    const form = document.getElementById("settingsForm");
+    clearNode(form);
+    const vals = data.settings || {};
+
+    SETTING_META.forEach((m) => {
+      const row = el("div", null, "setting-row");
+      const lbl = document.createElement("label");
+      lbl.appendChild(el("span", m.key));
+      if (m.key === "TELEGRAM_BOT_TOKEN") {
+        lbl.appendChild(el("span", data.token_set ? "Token: Set" : "Token: Not set"));
+      }
+      row.appendChild(lbl);
+      row.appendChild(el("small", m.desc));
+
+      const ctrl = el("div", null, "setting-ctrl");
+      let input;
+      if (m.type === "select") {
+        input = document.createElement("select");
+        m.options.forEach((optVal) => {
+          const opt = el("option", optVal === "1" ? "1 (Enabled)" : "0 (Disabled)");
+          opt.value = optVal;
+          if (String(vals[m.key]) === optVal) opt.selected = true;
+          input.appendChild(opt);
+        });
+      } else {
+        input = document.createElement("input");
+        input.type = m.type;
+        if (m.key === "TELEGRAM_BOT_TOKEN") {
+          input.placeholder = data.token_set ? "(unchanged — enter new token to replace)" : "Paste bot token";
+          input.value = "";
+        } else {
+          input.value = vals[m.key] !== undefined ? String(vals[m.key]) : "";
+        }
+      }
+
+      const saveBtn = el("button", "Save", "btn btn-primary btn-sm");
+      saveBtn.addEventListener("click", async () => {
+        const res = await api("/api/settings", {
+          method: "POST",
+          body: JSON.stringify({ key: m.key, value: input.value }),
+        });
+        if (res.data.ok) {
+          showToast("settingsToast", m.key + ": " + (res.data.message || "saved"), false);
+          loadSettings();
+        } else {
+          showToast("settingsToast", res.data.error || "failed to save " + m.key, true);
+        }
+      });
+
+      ctrl.appendChild(input);
+      ctrl.appendChild(saveBtn);
+      row.appendChild(ctrl);
+      form.appendChild(row);
+    });
+  }
+
+  function openKillTerm(pid, comm) {
+    killFlow = { step: "term", pid: String(pid), comm: String(comm || "") };
+    document.getElementById("killModalTitle").textContent = "Confirm SIGTERM";
+    document.getElementById("killModalMsg").textContent =
+      "Send SIGTERM to PID " + pid + (comm ? " (" + comm + ")" : "") + "?\n\n" +
+      "snitchd kill will verify permissions, reject PID 1/zombies/other users, and wait up to 5s for graceful exit.";
+    document.getElementById("killConfirmBtn").textContent = "Send SIGTERM";
+    document.getElementById("killConfirmBtn").disabled = false;
+    document.getElementById("killModal").classList.remove("hidden");
+  }
+
+  function closeKillModal() {
+    document.getElementById("killModal").classList.add("hidden");
+    killFlow = null;
+  }
+
+  document.getElementById("killCancelBtn").addEventListener("click", async () => {
+    if (killFlow && killFlow.step === "sigkill" && killFlow.kill_id) {
+      await api("/api/kill/confirm", {
+        method: "POST",
+        body: JSON.stringify({ kill_id: killFlow.kill_id, confirm: false }),
+      });
+    }
+    closeKillModal();
+    refreshCurrent();
+  });
+
+  document.getElementById("killConfirmBtn").addEventListener("click", async () => {
+    if (!killFlow) return;
+    const btn = document.getElementById("killConfirmBtn");
+    const msgEl = document.getElementById("killModalMsg");
+    btn.disabled = true;
+
+    if (killFlow.step === "term") {
+      msgEl.textContent = "Sending SIGTERM to PID " + killFlow.pid + " via snitchd kill (waiting up to 5s)...";
+      const { data } = await api("/api/kill", {
+        method: "POST",
+        body: JSON.stringify({ pid: killFlow.pid }),
+      });
+      if (data.status === "needs_sigkill") {
+        killFlow = { step: "sigkill", pid: killFlow.pid, kill_id: data.kill_id };
+        document.getElementById("killModalTitle").textContent = "Process Still Alive — Confirm SIGKILL";
+        msgEl.textContent = data.message + "\n\nForce kill with SIGKILL?";
+        btn.textContent = "Send SIGKILL";
+        btn.disabled = false;
+        return;
+      }
+      msgEl.textContent = data.message || (data.ok ? "Process terminated." : "Kill failed.");
+      setTimeout(() => { closeKillModal(); refreshCurrent(); }, 1200);
+      return;
+    }
+
+    if (killFlow.step === "sigkill") {
+      msgEl.textContent = "Sending SIGKILL...";
+      const { data } = await api("/api/kill/confirm", {
+        method: "POST",
+        body: JSON.stringify({ kill_id: killFlow.kill_id, confirm: true }),
+      });
+      msgEl.textContent = data.message || (data.ok ? "Process killed." : "SIGKILL failed.");
+      setTimeout(() => { closeKillModal(); refreshCurrent(); }, 1200);
+    }
+  });
+
+  async function refreshCurrent() {
+    const live = await api("/api/live");
+    if (live.data.ok) renderLive(live.data);
+    if (activeTab === "history") await loadHistory();
+    if (activeTab === "processes") await loadTree();
+    if (activeTab === "settings") await loadSettings();
+  }
+
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      activeTab = b.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x === b));
+      ["live", "history", "processes", "settings", "control"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== activeTab);
+      });
+      refreshCurrent();
+    });
+  });
+
+  document.getElementById("btnRefresh").addEventListener("click", refreshCurrent);
+  document.getElementById("btnPause").addEventListener("click", (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? "Resume Auto-Refresh" : "Pause Auto-Refresh";
+  });
+  document.getElementById("procSearch").addEventListener("input", renderProcTable);
+  document.getElementById("btnLoadTree").addEventListener("click", loadTree);
+  document.getElementById("btnManualKill").addEventListener("click", () => {
+    const pid = (document.getElementById("manualKillPid").value || "").trim();
+    if (pid) openKillTerm(pid, "");
+  });
+
+  document.getElementById("btnCronOn").addEventListener("click", async () => {
+    const { data } = await api("/api/control/cron", { method: "POST", body: JSON.stringify({ enable: true }) });
+    showToast("cronToast", data.message || (data.ok ? "Sampling enabled." : "Failed."), !data.ok);
+    refreshCurrent();
+  });
+  document.getElementById("btnCronOff").addEventListener("click", async () => {
+    const { data } = await api("/api/control/cron", { method: "POST", body: JSON.stringify({ enable: false }) });
+    showToast("cronToast", data.message || (data.ok ? "Sampling disabled." : "Failed."), !data.ok);
+    refreshCurrent();
+  });
+  document.getElementById("btnTestAlert").addEventListener("click", async () => {
+    const { data } = await api("/api/control/test-alert", { method: "POST", body: JSON.stringify({}) });
+    document.getElementById("controlOutput").textContent = data.message || (data.ok ? "Sent." : "Failed.");
+  });
+  document.getElementById("btnReportPreview").addEventListener("click", async () => {
+    const { data } = await api("/api/control/report", { method: "POST", body: JSON.stringify({ dry_run: true }) });
+    document.getElementById("controlOutput").textContent = data.message || "No report data.";
+  });
+  document.getElementById("btnReportSend").addEventListener("click", async () => {
+    const { data } = await api("/api/control/report", { method: "POST", body: JSON.stringify({ dry_run: false }) });
+    document.getElementById("controlOutput").textContent = data.message || (data.ok ? "Report sent." : "Failed.");
+  });
+
+  refreshCurrent();
+  timer = setInterval(() => {
+    if (!paused && activeTab === "live") {
+      api("/api/live").then((res) => { if (res.data.ok) renderLive(res.data); });
+    }
+  }, 2500);
+})();
+</script>
+</body>
+</html>
