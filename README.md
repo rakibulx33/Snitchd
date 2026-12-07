@@ -8,7 +8,7 @@ A lightweight Linux process and resource watchdog written in Bash. `snitchd` rea
 - **Process monitoring (`lib/proc.sh`)**: lists processes safely (handling spaces and `)` in command names), counts process states, builds process trees, and detects **zombies** and **orphans**.
 - **CPU monitoring (`lib/cpu.sh`)**: measures two-sample CPU utilization, load averages, context-switch rates, and per-process CPU usage.
 - **Rules, alerts & daily report (`bin/snitchd`, `lib/rules.sh`, `lib/notify.sh`, `lib/report.sh`)**: runs on a cron/systemd schedule with `flock` mutual exclusion, logs CSV history, enforces per-rule alert cool-downs, supports safe `snitchd kill PID` confirmation, and sends a daily summary.
-- **Live dashboard (`lib/dash.sh`)**: flicker-free terminal UI with color-coded bars (green `< 60%`, yellow `< 85%`, red `>= 85%`), terminal width adaptation, active alert display, and `q` / `Ctrl+C` terminal cleanup.
+- **Live dashboard (`lib/dash.sh`, `lib/web.py`, `lib/web.html`)**: local web dashboard (`snitchd dashboard`) on `127.0.0.1` with Live metrics, CSV History charts, Zombie/Orphan/Tree/Kill process management, Settings, and Control tabs; plus a flicker-free 6-tab terminal dashboard (`snitchd dashboard --terminal`) with color-coded bars and `q` / `Ctrl+C` terminal cleanup.
 
 ## Requirements
 
@@ -100,7 +100,8 @@ snitchd test-alert
 | Command | Description |
 | --- | --- |
 | `snitchd status` | One-screen summary of memory, swap, CPU, processes, and recent alerts |
-| `snitchd dashboard` | Live terminal dashboard (press `q` or `Ctrl+C` to quit) |
+| `snitchd dashboard` | Start the local web dashboard on `127.0.0.1` with a random per-run key and open it in the browser |
+| `snitchd dashboard --terminal` | Live 6-tab terminal dashboard (keys `1`–`6` switch tabs, `q` or `Ctrl+C` quits) |
 | `snitchd sample` | Run one locked collection, CSV logging, rule check, and daily report check |
 | `snitchd top [--mem\|--cpu] [N]` | Show top `N` (default 5) processes by RAM or CPU |
 | `snitchd zombies` | List zombie processes (`Z` state) with their parent PID and name |
