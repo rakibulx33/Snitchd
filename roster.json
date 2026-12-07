@@ -107,6 +107,8 @@
         "config/",
         "systemd/",
         "README.md",
+        "lib/web.html",
+        "tests/test_web.sh",
         "install.sh",
         "Makefile",
         "CLAUDE.md",
