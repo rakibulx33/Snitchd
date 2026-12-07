@@ -116,6 +116,8 @@ def req(path, headers=None, method="GET", body=None):
 st, body = req(f"/?key={key}")
 print(f"index_status={st}")
 print(f"index_has_title={'SNITCHD' in body}")
+print("index_has_brand_logo=" + str('id="brandLogo"' in body))
+print("index_has_embedded_favicon=" + str("data:image/webp;base64," in body))
 
 # 2. Live API with key header
 st, body = req("/api/live", headers={"X-Snitchd-Key": key})
@@ -178,6 +180,8 @@ PYEOF
 
 assert_has "GET / returns 200" "$PY_TEST_OUT" "index_status=200"
 assert_has "GET / renders SNITCHD UI" "$PY_TEST_OUT" "index_has_title=True"
+assert_has "GET / renders official SNITCHD logo" "$PY_TEST_OUT" "index_has_brand_logo=True"
+assert_has "GET / includes SNITCHD favicon" "$PY_TEST_OUT" "index_has_embedded_favicon=True"
 assert_has "GET /api/live returns 200" "$PY_TEST_OUT" "live_status=200"
 assert_has "GET /api/live returns fixture avail_pct" "$PY_TEST_OUT" "live_avail=60.0"
 assert_has "GET /api/live without key returns 403" "$PY_TEST_OUT" "nokey_status=403"
