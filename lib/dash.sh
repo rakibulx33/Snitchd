@@ -84,29 +84,29 @@ dash_neon_bar() {
     out = ""
     for (i = 0; i < filled; i++) {
       if (m == "ram") {
-        # Neon light gradient across filled cells + bright glowing leading edge
+        # Neon light gradient across segmented cells + bright glowing leading edge
         t = (filled > 1) ? i / (filled - 1) : 1.0
         if (v < 60) {
-          r = int(0 + t * 55); g = int(235 + t * 20); b = int(215 - t * 95)
-          if (i == filled - 1) { r = 175; g = 255; b = 235 }
+          r = int(0 + t * 65); g = int(240 + t * 15); b = int(225 - t * 95)
+          if (i == filled - 1) { r = 185; g = 255; b = 240 }
         } else if (v < 85) {
-          r = int(120 + t * 135); g = int(255 - t * 35); b = int(20 + (1 - t) * 40)
-          if (i == filled - 1) { r = 255; g = 248; b = 155 }
+          r = int(130 + t * 125); g = int(255 - t * 30); b = int(25 + (1 - t) * 35)
+          if (i == filled - 1) { r = 255; g = 250; b = 160 }
         } else {
-          r = 255; g = int(130 - t * 95); b = int(40 + t * 75)
-          if (i == filled - 1) { r = 255; g = 185; b = 215 }
+          r = 255; g = int(125 - t * 90); b = int(45 + t * 80)
+          if (i == filled - 1) { r = 255; g = 190; b = 220 }
         }
-        out = out sprintf("\033[38;2;%d;%d;%dm█", r, g, b)
+        out = out sprintf("\033[38;2;%d;%d;%dm▮", r, g, b)
       } else {
-        if (v < 60)      { r = 40;  g = 245; b = 120; if (i == filled - 1) { r = 165; g = 255; b = 195 } }
-        else if (v < 85) { r = 255; g = 215; b = 45;  if (i == filled - 1) { r = 255; g = 245; b = 150 } }
-        else             { r = 255; g = 60;  b = 95;  if (i == filled - 1) { r = 255; g = 175; b = 195 } }
-        out = out sprintf("\033[38;2;%d;%d;%dm█", r, g, b)
+        if (v < 60)      { r = 45;  g = 245; b = 120; if (i == filled - 1) { r = 170; g = 255; b = 200 } }
+        else if (v < 85) { r = 255; g = 215; b = 45;  if (i == filled - 1) { r = 255; g = 245; b = 155 } }
+        else             { r = 255; g = 60;  b = 95;  if (i == filled - 1) { r = 255; g = 180; b = 200 } }
+        out = out sprintf("\033[38;2;%d;%d;%dm▮", r, g, b)
       }
     }
     if (filled < w) {
-      out = out "\033[38;2;55;68;95m"
-      for (i = filled; i < w; i++) out = out "░"
+      out = out "\033[38;2;65;78;105m"
+      for (i = filled; i < w; i++) out = out "▯"
     }
     out = out "\033[0m"
     printf "%s\n", out
@@ -369,30 +369,34 @@ dash_render_header() {
   IFS=$'\t' read -r last_chk next_chk cd_stat <<< "$tinfo"
 
   if [ "$w" -ge 104 ]; then
-    local left_w=44 mid_w=35 right_w
+    local left_w=46 mid_w=35 right_w
     right_w=$(( w - left_w - mid_w - 4 ))
     [ "$right_w" -lt 24 ] && right_w=24
 
-    local l1 l2 l3 l4 m1 m2 m3 m4 r1 r2 r3 r4
-    l1="   ${c_grn}/\\${c_rst}      ${c_c1}___ _  _ ___ _____ ___ _  _ ___${c_rst}"
-    l2="${c_grn}__/  \\${c_rst}    ${c_c2}/ __| \\| |_ _|_   _/ __| || |   \\${c_rst}"
-    l3="      ${c_grn}\\__${c_rst} ${c_p1}\\__ \\ .\` || |  | || (__| __ | |) |${c_rst}"
-    l4="         ${c_grn}\\${c_rst}${c_p2}|___/_|\\_|___| |_| \\___|_||_|___/${c_rst}"
+    local l1 l2 l3 l4 l5 m1 m2 m3 m4 m5 r1 r2 r3 r4 r5
+    l1="          ${c_c1}____ _  _ _ _____ ____ _  _ ___${c_rst}"
+    l2="  ${c_grn}/\\${c_rst}     ${c_c1}/ ___| \\| | |_   _/ ___| || |   \\${c_rst}"
+    l3="${c_grn}─/  \\__${c_rst}  ${c_c2}\\___ \\ .\` | | | || |   | __ | |) |${c_rst}"
+    l4="     ${c_grn}\\/${c_rst}   ${c_p1}___) | |\\  | | || |___| || |___/${c_rst}"
+    l5="         ${c_p2}|____/|_| \\_| |_| \\____|_||_|___/${c_rst}"
 
-    m1="${c_wht}Automated Process Watchdog${c_rst}"
-    m2="${c_sub}Linux System Monitor & Alert Agent${c_rst}"
-    m3="${c_grn}● Running${c_rst} ${c_sub}(snitchd)${c_rst}"
-    m4=""
+    m1=""
+    m2="${c_wht}Automated Process Watchdog${c_rst}"
+    m3="${c_sub}Linux System Monitor & Alert Agent${c_rst}"
+    m4="${c_grn}● Running${c_rst} ${c_sub}(snitchd)${c_rst}"
+    m5=""
 
-    r1="${c_sub}Last Check     :${c_rst} ${c_wht}${last_chk}${c_rst}"
-    r2="${c_sub}Next Check     :${c_rst} ${c_wht}${next_chk}${c_rst}"
-    r3="${c_sub}Alert Cooldown :${c_rst} ${c_wht}${cd_stat}${c_rst}"
-    r4=""
+    r1=""
+    r2="${c_sub}Last Check     :${c_rst} ${c_wht}${last_chk}${c_rst}"
+    r3="${c_sub}Next Check     :${c_rst} ${c_wht}${next_chk}${c_rst}"
+    r4="${c_sub}Alert Cooldown :${c_rst} ${c_wht}${cd_stat}${c_rst}"
+    r5=""
 
     dash_emit_line "$(dash_pad "$l1" "$left_w") ${c_dim}│${c_rst}  $(dash_pad "$m1" "$mid_w") $(dash_pad "$r1" "$right_w")"
     dash_emit_line "$(dash_pad "$l2" "$left_w") ${c_dim}│${c_rst}  $(dash_pad "$m2" "$mid_w") $(dash_pad "$r2" "$right_w")"
     dash_emit_line "$(dash_pad "$l3" "$left_w") ${c_dim}│${c_rst}  $(dash_pad "$m3" "$mid_w") $(dash_pad "$r3" "$right_w")"
     dash_emit_line "$(dash_pad "$l4" "$left_w") ${c_dim}│${c_rst}  $(dash_pad "$m4" "$mid_w") $(dash_pad "$r4" "$right_w")"
+    dash_emit_line "$(dash_pad "$l5" "$left_w") ${c_dim}│${c_rst}  $(dash_pad "$m5" "$mid_w") $(dash_pad "$r5" "$right_w")"
   else
     dash_emit_line "$(dash_trunc "${c_grn}/\\/${c_rst} ${c_c1}SNITCHD${c_rst}  ${c_wht}Automated Process Watchdog${c_rst}  ${c_grn}● Running${c_rst}" "$w")"
     dash_emit_line "$(dash_trunc "${c_sub}Last:${c_rst} $last_chk  ${c_sub}Next:${c_rst} $next_chk  ${c_sub}Cooldown:${c_rst} $cd_stat" "$w")"
@@ -522,7 +526,7 @@ dash_build_recent_alerts() {
       case "$sev" in
         high)   icon="${c_red}▲${c_rst}"; badge="${c_red}[HIGH]${c_rst}" ;;
         medium) icon="${c_yel}▲${c_rst}"; badge="${c_yel}[WARN]${c_rst}" ;;
-        *)      icon="${c_cyn}ℹ${c_rst}"; badge="${c_cyn}[INFO]${c_rst}" ;;
+        *)      icon="${c_cyn}ⓘ${c_rst}"; badge="${c_cyn}[INFO]${c_rst}" ;;
       esac
       local msg_w=$((max_w - 18))
       [ "$msg_w" -lt 8 ] && msg_w=8
@@ -599,18 +603,18 @@ dash_render_tab_dashboard() {
     w1=$(( (w - 2) * 28 / 100 ))
     w2=$(( (w - 2) * 40 / 100 ))
     w3=$(( w - 2 - w1 - w2 ))
-    sys_val_w=$(( w1 - 15 ))
+    sys_val_w=$(( w1 - 16 ))
   else
-    sys_val_w=$(( w - 15 ))
+    sys_val_w=$(( w - 16 ))
   fi
   [ "$sys_val_w" -lt 8 ] && sys_val_w=8
 
   local body_sys
-  body_sys=$(printf '%s\n%s\n%s\n%s' \
-    "${c_dim}Hostname :${c_rst} ${c_wht}$(dash_trunc "$host" "$sys_val_w")${c_rst}" \
-    "${c_dim}Uptime   :${c_rst} ${c_wht}$(dash_trunc "$up" "$sys_val_w")${c_rst}" \
-    "${c_dim}Kernel   :${c_rst} ${c_wht}$(dash_trunc "$kern" "$sys_val_w")${c_rst}" \
-    "${c_dim}Load Avg :${c_rst} ${c_wht}${l1} ${l5} ${l15}${c_rst}")
+  body_sys=$(printf '\n%s\n%s\n%s\n%s' \
+    "${c_dim}Hostname  :${c_rst} ${c_wht}$(dash_trunc "$host" "$sys_val_w")${c_rst}" \
+    "${c_dim}Uptime    :${c_rst} ${c_wht}$(dash_trunc "$up" "$sys_val_w")${c_rst}" \
+    "${c_dim}Kernel    :${c_rst} ${c_wht}$(dash_trunc "$kern" "$sys_val_w")${c_rst}" \
+    "${c_dim}Load Avg  :${c_rst} ${c_wht}${l1} ${l5} ${l15}${c_rst}")
 
   local bar_w=14
   [ "$w" -lt 108 ] && bar_w=10
@@ -623,11 +627,10 @@ dash_render_tab_dashboard() {
 
   local body_res
   if [ "$w" -ge 104 ]; then
-    body_res=$(printf '%s\n%s\n%s\n%s' \
+    body_res=$(printf '\n%s\n%s\n%s\n' \
       "${c_wht}CPU  ${c_rst}[${cpu_bar}] ${c_wht}$(printf '%3d%%' "$cpu_int")${c_rst}" \
       "${c_wht}RAM  ${c_rst}[${ram_bar}] ${c_wht}$(printf '%3d%%' "$mem_used_pct")${c_rst} (${used_g} / ${tot_g} GB)" \
-      "${c_wht}Swap ${c_rst}[${sw_bar}] ${c_wht}$(printf '%3d%%' "$swap_int")${c_rst} (${sw_ug} / ${sw_tg} GB)" \
-      "${c_dim}Avail RAM :${c_rst} ${c_wht}${avail_pct}%${c_rst}  ${c_dim}Threads:${c_rst} ${c_wht}$(kv_get running "$load")/$(kv_get total_threads "$load")${c_rst}")
+      "${c_wht}Swap ${c_rst}[${sw_bar}] ${c_wht}$(printf '%3d%%' "$swap_int")${c_rst} (${sw_ug} / ${sw_tg} GB)")
   else
     body_res=$(printf '%s\n%s\n%s\n%s\n%s' \
       "${c_wht}CPU  ${c_rst}[${cpu_bar}] ${c_wht}${cpu_int}%${c_rst}" \
@@ -637,13 +640,20 @@ dash_render_tab_dashboard() {
       "${c_dim}Threads   :${c_rst} ${c_wht}$(kv_get running "$load")/$(kv_get total_threads "$load") runnable${c_rst}")
   fi
 
+  local wd_chk
+  if [ "${SNITCHD_DASH_COLOR:-1}" = "0" ]; then
+    wd_chk="✔"
+  else
+    wd_chk=$'\033[48;2;55;220;90;38;2;8;18;12;1m✔\033[0m'
+  fi
+
   local body_wd
   body_wd=$(printf '%s\n%s\n%s\n%s\n%s' \
-    "${c_grn}✔${c_rst} Low Memory Monitor     : ${c_grn}ON${c_rst}" \
-    "${c_grn}✔${c_rst} Swap Pressure Monitor  : ${c_grn}ON${c_rst}" \
-    "${c_grn}✔${c_rst} RAM Hog Detector       : ${c_grn}ON${c_rst}" \
-    "${c_grn}✔${c_rst} Zombie Process Detector: ${c_grn}ON${c_rst}" \
-    "${c_grn}✔${c_rst} High CPU Usage Monitor : ${c_grn}ON${c_rst}")
+    "${wd_chk} Low Memory Monitor     : ${c_grn}ON${c_rst}" \
+    "${wd_chk} Swap Pressure Monitor  : ${c_grn}ON${c_rst}" \
+    "${wd_chk} RAM Hog Detector       : ${c_grn}ON${c_rst}" \
+    "${wd_chk} Zombie Process Detector: ${c_grn}ON${c_rst}" \
+    "${wd_chk} High CPU Usage Monitor : ${c_grn}ON${c_rst}")
 
   local live_alert
   live_alert=$(dash_alert_line "$mem" "$mtop" "$cpu_pct" "$zombies")
@@ -675,7 +685,7 @@ dash_render_tab_dashboard() {
     dash_emit_line "$(dash_box "Top Processes (by Memory)" "$w" "$body_procs")"
   fi
 
-  local b_col b_ico b_msg b_right dashes="" i
+  local b_col b_ico b_msg b_right b_right_plain dashes="" i
   if [ "$live_alert" = "none" ]; then
     b_col=$(dash_c '38;2;40;235;120')
     b_ico="✔"
@@ -685,8 +695,9 @@ dash_render_tab_dashboard() {
     b_ico="▲"
     b_msg="Alert: $live_alert"
   fi
-  b_right="| CPU: ${cpu_int}% | RAM: ${mem_used_pct}% | SWAP: ${swap_int}%"
-  local left_total=$(( w - 5 - ${#b_right} ))
+  b_right_plain="| CPU: ${cpu_int}% | RAM: ${mem_used_pct}% | SWAP: ${swap_int}%"
+  b_right="| ${c_wht}CPU:${c_rst} ${c_cyn}${cpu_int}%${c_rst} ${c_wht}| RAM:${c_rst} ${c_cyn}${mem_used_pct}%${c_rst} ${c_wht}| SWAP:${c_rst} ${c_cyn}${swap_int}%${c_rst}"
+  local left_total=$(( w - 5 - ${#b_right_plain} ))
   [ "$left_total" -lt 1 ] && left_total=1
   local msg_max=$(( left_total - 2 ))
   local left_part
@@ -696,7 +707,7 @@ dash_render_tab_dashboard() {
     left_part="$b_ico"
   fi
   local full_status
-  full_status="$(dash_pad "${b_col}${left_part}${c_rst}" "$left_total") ${c_wht}${b_right}${c_rst}"
+  full_status="$(dash_pad "${b_col}${left_part}${c_rst}" "$left_total") ${b_right}"
   for ((i = 0; i < w - 2; i++)); do dashes+="─"; done
   dash_emit_line "${b_col}╭${dashes}╮${c_rst}"
   dash_emit_line "${b_col}│${c_rst} $(dash_pad "$full_status" $((w - 4))) ${b_col}│${c_rst}"
