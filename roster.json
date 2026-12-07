@@ -106,7 +106,6 @@
         "systemd/",
         "install.sh",
         "Makefile",
-        "README.md",
         "CLAUDE.md",
         "roster.json",
         ".claude/",
@@ -141,6 +140,7 @@
       "owns": [
         "lib/dash.sh",
         "tests/run.sh",
+        "README.md",
         "tests/fixtures/"
       ],
       "tasks": "docs/build-plan.md  (section: M5 - Dashboard and tests)"

@@ -18,7 +18,6 @@
 /systemd/ @rakibulx33
 /install.sh @rakibulx33
 /Makefile @rakibulx33
-/README.md @rakibulx33
 /CLAUDE.md @rakibulx33
 /roster.json @rakibulx33
 /.claude/ @rakibulx33
@@ -32,4 +31,5 @@
 /.githooks/ @rakibulx33
 /lib/dash.sh @smtoha
 /tests/run.sh @smtoha
+/README.md @smtoha
 /tests/fixtures/ @smtoha
