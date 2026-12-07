@@ -59,7 +59,7 @@ config_validate() {
 load_config() {
   config_defaults
   [ -e "$CONFIG_FILE" ] || return 0
-  if [ -n "$(find "$CONFIG_FILE" -maxdepth 0 -perm /077 2>/dev/null)" ]; then
+  if [ -n "$(find -L "$CONFIG_FILE" -maxdepth 0 -perm /077 2>/dev/null)" ]; then
     die "config file $CONFIG_FILE can be read by other users. Fix it with: chmod 600 $CONFIG_FILE"
   fi
   # shellcheck source=/dev/null
@@ -99,16 +99,18 @@ config_check() {
 # config_set KEY VALUE: check, write a new private file, then rename it over the old one in one step.
 # The lock stops the web app and the Telegram bot from writing at the same time.
 config_set() {
-  local key="$1" value="$2" dir tmp
+  local key="$1" value="$2" dir tmp file
   config_check "$key" "$value" || return 1
   dir=$(dirname "$CONFIG_FILE")
   mkdir -p "$dir" || return 1
   (
     umask 077
     flock -w 5 7 || exit 1
-    tmp=$(mktemp "$CONFIG_FILE.XXXXXX") || exit 1
-    if [ -e "$CONFIG_FILE" ]; then grep -v "^[[:space:]]*$key=" "$CONFIG_FILE" > "$tmp"; fi
-    printf '%s="%s"\n' "$key" "$value" >> "$tmp" && mv "$tmp" "$CONFIG_FILE"
+    # write the real file, so a symlinked config stays a symlink
+    file=$CONFIG_FILE; if [ -L "$file" ]; then file=$(readlink -f "$file") || exit 1; fi
+    tmp=$(mktemp "$file.XXXXXX") || exit 1
+    if [ -e "$file" ]; then grep -v "^[[:space:]]*$key=" "$file" > "$tmp"; fi
+    printf '%s="%s"\n' "$key" "$value" >> "$tmp" && mv "$tmp" "$file"
   ) 7> "$CONFIG_FILE.lock"
 }
 
