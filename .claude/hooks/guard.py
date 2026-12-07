@@ -64,6 +64,9 @@ if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
 if tool == "Bash":
     cmd = ti.get("command", "")
     chained = re.search(r"[;&|`]|\$\(", cmd)
+    # after "cd ~/.ssh" a key can be read by its bare name, so do not allow going in at all
+    if re.search(r"\b(cd|pushd)\s+[^;&|]*\.ssh\b", cmd):
+        block("do not change into the .ssh folder. Show only the .pub file by its full path.")
     bad = private_ssh_path(cmd)
     if bad and (chained or not re.match(r"\s*(ssh-keygen|ssh-add|ssh)\b", cmd)):
         block("do not read SSH private keys (" + bad + "). Only the .pub file may be shown.")
