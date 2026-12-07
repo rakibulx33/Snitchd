@@ -116,28 +116,40 @@ run_m5_tests() {
   assert_has "dash_alert_line high cpu" "$(dash_alert_line "$mem_ok" "" "95.0" "")" "high cpu: 95.0%"
   assert_has "dash_alert_line ram hog" "$(dash_alert_line "$mem_ok" $'99\t3145728\thog' "15.0" "")" "ram hog: pid 99 (hog)"
 
-  # Render frame on basic and narrow width
-  local tmp_d frame80 frame40
+  # Render frame on basic (112, 80) and narrow (40) widths + tabs 2..6
+  local tmp_d frame112 frame80 frame40 tab2 tab6
   tmp_d=$(mktemp -d)
   SNITCHD_PROC="$fx/basic" dash_collect "$tmp_d" 0.01
-  frame80=$(SNITCHD_DASH_COLOR=0 dash_render "$tmp_d" 80)
-  assert_has "dash_render shows MEMORY" "$frame80" "MEMORY"
-  assert_has "dash_render shows CPU" "$frame80" "CPU"
-  assert_has "dash_render shows PROCS" "$frame80" "PROCS"
-  assert_has "dash_render shows TOP RAM" "$frame80" "TOP RAM"
-  assert_has "dash_render shows TOP CPU" "$frame80" "TOP CPU"
-  assert_has "dash_render shows ALERT none" "$frame80" "ALERT   none"
+  frame112=$(SNITCHD_DASH_COLOR=0 SNITCHD_DASH_KERNEL=6.8.0-test dash_render "$tmp_d" 112 1)
+  assert_has "dash_render 112 shows banner" "$frame112" "Automated Process Watchdog"
+  assert_has "dash_render 112 shows System Overview" "$frame112" "System Overview"
+  assert_has "dash_render 112 shows Resource Usage" "$frame112" "Resource Usage"
+  assert_has "dash_render 112 shows Watchdog Status" "$frame112" "Watchdog Status"
+  assert_has "dash_render 112 shows Top Processes" "$frame112" "Top Processes (by Memory)"
+  assert_has "dash_render 112 shows healthy bar" "$frame112" "System Healthy"
 
-  frame40=$(SNITCHD_DASH_COLOR=0 dash_render "$tmp_d" 40)
-  assert_has "dash_render narrow compacts memory" "$frame40" "0.4/1.0G sw"
+  frame80=$(SNITCHD_DASH_COLOR=0 SNITCHD_DASH_KERNEL=6.8.0-test dash_render "$tmp_d" 80 1)
+  assert_has "dash_render 80 shows RAM line" "$frame80" "RAM  [████░░░░░░] 40% (0.4/1.0 GB)"
+  assert_has "dash_render 80 shows Swap line" "$frame80" "Swap [██░░░░░░░░] 20% (0.1/0.5 GB)"
+  assert_has "dash_render 80 shows compact tab bar" "$frame80" "[1]Dash [2]Procs"
+  assert_has "dash_render 80 shows uptime" "$frame80" "3 hours, 0 mins"
+
+  frame40=$(SNITCHD_DASH_COLOR=0 SNITCHD_DASH_KERNEL=6.8.0-test dash_render "$tmp_d" 40 1)
+  assert_has "dash_render 40 shows Resource Usage" "$frame40" "Resource Usage"
+  assert_has "dash_render 40 keeps 40-char status bar" "$frame40" "SWAP: 20% │"
+
+  tab2=$(SNITCHD_DASH_COLOR=0 dash_render "$tmp_d" 80 2)
+  assert_has "dash_render tab 2 shows Processes & Problems" "$tab2" "Processes & Problems"
+  tab6=$(SNITCHD_DASH_COLOR=0 dash_render "$tmp_d" 80 6)
+  assert_has "dash_render tab 6 shows Watchdog Settings" "$tab6" "Watchdog Settings"
   rm -rf "$tmp_d"
 
-  # End-to-end snitchd dashboard quit on 'q'
+  # End-to-end snitchd dashboard --terminal quit on 'q'
   local dash_out dash_rc
-  dash_out=$(printf 'q' | SNITCHD_PROC="$fx/basic" SNITCHD_DASH_COLOR=0 SNITCHD_DASH_SECS=0.01 SNITCHD_DASH_WAIT=0.2 bash "$ROOT/bin/snitchd" dashboard 2>&1)
+  dash_out=$(printf 'q' | SNITCHD_PROC="$fx/basic" SNITCHD_DASH_COLOR=0 SNITCHD_DASH_SECS=0.01 SNITCHD_DASH_WAIT=0.2 bash "$ROOT/bin/snitchd" dashboard --terminal 2>&1)
   dash_rc=$?
-  assert_eq "snitchd dashboard exits 0 on q" "0" "$dash_rc"
-  assert_has "snitchd dashboard prints header" "$dash_out" "q to quit"
+  assert_eq "snitchd dashboard --terminal exits 0 on q" "0" "$dash_rc"
+  assert_has "snitchd dashboard --terminal prints tab bar" "$dash_out" "[q]Quit"
 }
 
 ran=$((ran + 1))
