@@ -46,6 +46,12 @@ first_line() { head -n 1 "$1" 2>/dev/null; }
 # ---------------------------------------------------------------- snitchd sample
 
 # One full cycle (what cron runs, build plan M4.2): lock, collect, log four CSV files, check rules, maybe report.
+# prev_cpu_pct: the CPU value of the previous sample (last row of cpu.csv), only if it is recent.
+prev_cpu_pct() {
+  file_fresh "$STATE_DIR/cpu.csv" || return 0
+  awk -F, 'NR > 1 { v = $2 } END { print v }' "$STATE_DIR/cpu.csv"
+}
+
 cmd_sample() {
   command -v flock >/dev/null 2>&1 || die "flock not found (install the util-linux package)"
   state_init
@@ -61,13 +67,15 @@ cmd_sample() {
   mem=$(<"$tmp/mem")
   [ -n "$mem" ] || die "cannot read $PROC/meminfo"
   counts=$(<"$tmp/counts"); load=$(<"$tmp/load"); usage=$(<"$tmp/usage"); ctxt=$(<"$tmp/ctxt")
-  SAMPLE_MEM="$mem"
-  SAMPLE_TOP_MEM=$(<"$tmp/mtop")
-  SAMPLE_TOP_CPU=$(<"$tmp/ctop")
-  SAMPLE_ZOMBIES=$(<"$tmp/zombies")
-  SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
-  # the CPU value of the previous sample is the last row of cpu.csv (read it before we add ours)
-  SAMPLE_PREV_CPU_PCT=$(awk -F, 'NR > 1 { v = $2 } END { print v }' "$STATE_DIR/cpu.csv" 2>/dev/null)
+  # shellcheck disable=SC2034  # the SAMPLE_* values are read in lib/rules.sh
+  {
+    SAMPLE_MEM="$mem"
+    SAMPLE_TOP_MEM=$(<"$tmp/mtop")
+    SAMPLE_TOP_CPU=$(<"$tmp/ctop")
+    SAMPLE_ZOMBIES=$(<"$tmp/zombies")
+    SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
+    SAMPLE_PREV_CPU_PCT=$(prev_cpu_pct)   # read it before we add our own row
+  }
 
   local tpid tkb tcomm cpid cpct ccomm
   IFS=$'\t' read -r tpid tkb tcomm <<< "$(first_line "$tmp/mtop")"
@@ -105,7 +113,11 @@ cmd_status() {
   printf 'snitchd · %s · %s\n\n' "$(host_name)" "$(date '+%Y-%m-%d %H:%M:%S')"
   printf 'memory    %s      available %s%%\n' "${ram_line%%|*}" "$(kv_get avail_pct "$mem")"
   printf 'swap      %s\n' "${ram_line#*|}"
-  printf 'cpu       %s%%    load %s %s %s   (%s cpus)\n' "$(kv_get cpu_pct "$usage")" "$(kv_get load1 "$load")" "$(kv_get load5 "$load")" "$(kv_get load15 "$load")" "$(kv_get ncpu "$usage")"
+  if [ "$(kv_get ncpu "$usage")" -gt 0 ] 2>/dev/null; then
+    printf 'cpu       %s%%    load %s %s %s   (%s cpus)\n' "$(kv_get cpu_pct "$usage")" "$(kv_get load1 "$load")" "$(kv_get load5 "$load")" "$(kv_get load15 "$load")" "$(kv_get ncpu "$usage")"
+  else
+    printf 'cpu       unavailable (cannot read %s/stat)\n' "$PROC"
+  fi
   printf 'procs     %s total · R %s · S %s · D %s · T %s · I %s · Z %s\n' "$(kv_get total "$counts")" "$(kv_get R "$counts")" "$(kv_get S "$counts")" "$(kv_get D "$counts")" "$(kv_get T "$counts")" "$(kv_get I "$counts")" "$(kv_get Z "$counts")"
   if [ -n "$zrow" ]; then
     local zpid zppid zcomm zpcomm
@@ -211,7 +223,7 @@ kill_check() {
 }
 
 cmd_kill() {
-  local pid="${1:-}" comm answer i
+  local pid="${1:-}" comm answer
   comm=$(kill_check "$pid") || exit 1
 
   printf 'Send SIGTERM to %s (%s)? [y/N] ' "$pid" "$comm"
@@ -223,7 +235,7 @@ cmd_kill() {
   kill -TERM "$pid" 2>/dev/null || die "could not send SIGTERM to pid $pid"
 
   # SIGTERM lets the program save its data and exit by itself: give it 5 seconds
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
     proc_alive "$pid" || break
     sleep 0.5
   done
@@ -253,6 +265,7 @@ cmd_kill() {
 # ---------------------------------------------------------------- report / test-alert
 
 cmd_report() {
+  # shellcheck disable=SC2034  # read by notify in lib/notify.sh
   case "${1:-}" in
     --dry-run) SNITCHD_DRY_RUN=1 ;;
     "") ;;
@@ -286,6 +299,9 @@ cmd_install() {
 }
 
 cmd_uninstall() {
+  if [ -e "$HOME/.config/systemd/user/snitchd.timer" ]; then
+    systemctl --user disable --now snitchd.timer && echo "switched off the snitchd systemd timer"
+  fi
   command -v crontab >/dev/null 2>&1 || die "crontab not found"
   crontab -l 2>/dev/null | cron_strip | crontab - || die "could not write the crontab"
   echo "removed the snitchd cron job (your logs in $STATE_DIR are kept)"

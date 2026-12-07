@@ -80,7 +80,13 @@ report_build() {
 # last_report holds the date of the last report. It is written only after a successful send,
 # so a failed send (no internet) is tried again on the next sample.
 maybe_daily_report() {
-  local day hour
+  local day hour yday last
+  # yesterday's report was never sent (no internet, or the laptop was off before midnight): send it now
+  yday=$(date -d yesterday '+%Y-%m-%d')
+  last=$(cat "$STATE_DIR/last_report" 2>/dev/null)
+  if [[ "$last" < "$yday" ]] && grep -q "^${yday}T" "$STATE_DIR/memory.csv" 2>/dev/null; then
+    if notify "$(report_build "$yday")"; then printf '%s\n' "$yday" > "$STATE_DIR/last_report"; fi
+  fi
   day=$(today)
   hour=$((10#$(date '+%H')))
   [ "$hour" -ge "${DAILY_REPORT_HOUR:-21}" ] || return 0

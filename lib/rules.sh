@@ -107,7 +107,7 @@ rules_check() {
 rules_zombies() {
   local seen="$STATE_DIR/seen_zombies" prev zpid zppid zcomm zpcomm
   local -a found=() rows=() ppids=() parents=()
-  prev=$(cat "$seen" 2>/dev/null || true)
+  prev=""; if file_fresh "$seen"; then prev=$(<"$seen"); fi
 
   while IFS=$'\t' read -r zpid zppid zcomm zpcomm; do
     [ -n "$zpid" ] || continue

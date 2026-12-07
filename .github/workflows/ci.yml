@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shellcheck
-        run: shellcheck -x bin/snitchd lib/*.sh || true
+        run: shellcheck -x bin/snitchd lib/*.sh
       - name: Tests
         run: make test
   ownership:

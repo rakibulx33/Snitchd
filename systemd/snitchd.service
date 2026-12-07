@@ -1,5 +1,5 @@
 # Alternative to cron: use this timer OR "snitchd install" (cron), not both.
-# Install: cp systemd/snitchd.* ~/.config/systemd/user/ && systemctl --user enable --now snitchd.timer
+# Install: mkdir -p ~/.config/systemd/user && cp systemd/snitchd.* ~/.config/systemd/user/ && systemctl --user enable --now snitchd.timer
 [Unit]
 Description=snitchd: take one sample (memory, CPU, processes) and check the alert rules
 

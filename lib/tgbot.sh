@@ -42,7 +42,7 @@ bot_kill() {
 }
 
 bot_confirm() {
-  local given="$1" file="$STATE_DIR/bot_pending" code pid start expiry stage comm i
+  local given="$1" file="$STATE_DIR/bot_pending" code pid start expiry stage comm
   [ -f "$file" ] || { echo "nothing to confirm"; return; }
   read -r code pid start expiry stage < "$file"
   rm -f "$file"   # a code works once, and one wrong guess cancels it
@@ -53,7 +53,7 @@ bot_confirm() {
   [ "$(bot_start_time "$pid")" = "$start" ] || { echo "pid $pid changed (another process now). Nothing was done."; return; }
 
   kill "-$stage" "$pid" 2>/dev/null || { echo "could not send SIG$stage to $pid"; return; }
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
     proc_alive "$pid" || break
     sleep 0.5
   done
@@ -141,7 +141,9 @@ bot_run() {
 bot_install() {
   local dir="$HOME/.config/systemd/user"
   command -v systemctl >/dev/null 2>&1 || die "systemctl not found"
+  # shellcheck disable=SC2015  # "die" must run when either step fails
   mkdir -p "$dir" && cp "$ROOT/systemd/snitchd-bot.service" "$dir/" || die "could not copy the service file"
+  # shellcheck disable=SC2015
   systemctl --user daemon-reload && systemctl --user enable snitchd-bot && systemctl --user restart snitchd-bot \
     || die "could not start the service"
   echo "Telegram control is on. Send /help to your bot."
