@@ -295,6 +295,9 @@ cmd_install() {
 }
 
 cmd_uninstall() {
+  if [ -e "$HOME/.config/systemd/user/snitchd.timer" ]; then
+    systemctl --user disable --now snitchd.timer && echo "switched off the snitchd systemd timer"
+  fi
   command -v crontab >/dev/null 2>&1 || die "crontab not found"
   crontab -l 2>/dev/null | cron_strip | crontab - || die "could not write the crontab"
   echo "removed the snitchd cron job (your logs in $STATE_DIR are kept)"
