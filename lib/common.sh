@@ -67,6 +67,56 @@ load_config() {
   config_validate
 }
 
+# ---------------------------------------------------------------- snitchd config get / set
+
+CONFIG_KEYS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN
+  DAILY_REPORT_HOUR TELEGRAM_ENABLED TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID EMAIL_ENABLED EMAIL_TO"
+
+# config_check KEY VALUE: true only for a known key with a safe value.
+# The config file is run as shell code, so a value may never contain quotes, $, spaces or new lines.
+config_check() {
+  local v="$2"
+  case "$1" in
+    SAMPLE_INTERVAL_MIN) [[ "$v" =~ ^[0-9]{1,2}$ ]] && [ "$((10#$v))" -ge 1 ] && [ "$((10#$v))" -le 59 ] ;;
+    DAILY_REPORT_HOUR)   [[ "$v" =~ ^[0-9]{1,2}$ ]] && [ "$((10#$v))" -le 23 ] ;;
+    MEM_AVAIL_MIN_PCT|SWAP_USED_MAX_PCT|CPU_MAX_PCT)
+      [[ "$v" =~ ^[0-9]{1,3}(\.[0-9]{1,2})?$ ]] && ! num_gt "$v" 100 ;;
+    PROC_RSS_MAX_MB|ALERT_COOLDOWN_MIN) [[ "$v" =~ ^[0-9]{1,7}$ ]] ;;
+    TELEGRAM_ENABLED|EMAIL_ENABLED) [[ "$v" =~ ^[01]$ ]] ;;
+    TELEGRAM_BOT_TOKEN) [[ "$v" =~ ^([0-9]+:[A-Za-z0-9_-]+)?$ ]] ;;
+    TELEGRAM_CHAT_ID)   [[ "$v" =~ ^(-?[0-9]+)?$ ]] ;;
+    EMAIL_TO)           [[ "$v" =~ ^([A-Za-z0-9._+-]+@[A-Za-z0-9.-]+)?$ ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# config_set KEY VALUE: check, write a new private file, then rename it over the old one in one step.
+# The lock stops the web app and the Telegram bot from writing at the same time.
+config_set() {
+  local key="$1" value="$2" dir tmp
+  config_check "$key" "$value" || return 1
+  dir=$(dirname "$CONFIG_FILE")
+  mkdir -p "$dir" || return 1
+  (
+    umask 077
+    flock -w 5 7 || exit 1
+    tmp=$(mktemp "$CONFIG_FILE.XXXXXX") || exit 1
+    if [ -e "$CONFIG_FILE" ]; then grep -v "^[[:space:]]*$key=" "$CONFIG_FILE" > "$tmp"; fi
+    printf '%s="%s"\n' "$key" "$value" >> "$tmp" && mv "$tmp" "$CONFIG_FILE"
+  ) 7> "$CONFIG_FILE.lock"
+}
+
+# config_get: every setting as KEY=value. The bot token is secret: only "set" or "not set".
+config_get() {
+  local k
+  for k in $CONFIG_KEYS; do
+    if [ "$k" != TELEGRAM_BOT_TOKEN ]; then printf '%s=%s\n' "$k" "${!k}"
+    elif [ -n "${!k}" ]; then echo "$k=set"
+    else echo "$k=not set"
+    fi
+  done
+}
+
 # ---------------------------------------------------------------- state folder and CSV logs (contract 5.4)
 
 state_init() {

@@ -17,6 +17,12 @@ echo
 read -rsp "Paste the bot token (it stays hidden), then press Enter: " token; echo
 [[ "$token" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]] || fail "that does not look like a bot token"
 
+# the running bot also reads getUpdates, so stop it while we do, and start it again at the end
+if systemctl --user is-active -q snitchd-bot 2>/dev/null; then
+  systemctl --user stop snitchd-bot
+  trap 'systemctl --user start snitchd-bot' EXIT
+fi
+
 # the URL goes to curl through stdin, so the token is not visible in the process list
 reply=$(printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$token" | curl -s -K - --max-time 15) \
   || fail "cannot reach Telegram. Check your internet."

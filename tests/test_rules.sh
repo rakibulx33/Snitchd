@@ -456,5 +456,41 @@ installed=$(HOME=/h XDG_CONFIG_HOME=/x bash -c "$(grep '^CONF_DIR=' "$ROOT/insta
 read_from=$(HOME=/h XDG_CONFIG_HOME=/x SNITCHD_CONFIG="" bash -c '. "$1"; echo "$CONFIG_FILE"' _ "$ROOT/lib/common.sh")
 assert_eq "install: config goes where snitchd reads it" "$read_from" "$installed"
 
+# ------------------------------------------------------------------ snitchd config get / set (version 2)
+
+CF="$T/cfg/snitchd.conf"
+cfg() { SNITCHD_CONFIG="$CF" SNITCHD_STATE="$T/state" bash "$ROOT/bin/snitchd" config "$@" 2>&1; }
+cfg_set() { printf '%s' "$2" | cfg set "$1"; }
+cfg_value() { cfg get | grep "^$1=" ; }
+
+cfg_set CPU_MAX_PCT 75.5 >/dev/null; rc=$?
+assert_eq "config set: a good value is accepted" "0" "$rc"
+assert_eq "config set: and read back" "CPU_MAX_PCT=75.5" "$(cfg_value CPU_MAX_PCT)"
+assert_eq "config set: the file is private" "600" "$(stat -c %a "$CF")"
+cfg_set CPU_MAX_PCT 80 >/dev/null
+assert_eq "config set: one line per key" "1" "$(grep -c '^CPU_MAX_PCT=' "$CF")"
+before=$(cat "$CF")
+for bad in "CPU_MAX_PCT|101" "CPU_MAX_PCT|abc" "CPU_MAX_PCT|1; touch $T/pwned" "CPU_MAX_PCT|"$'80\ntouch '"$T/pwned" \
+           "SAMPLE_INTERVAL_MIN|0" "SAMPLE_INTERVAL_MIN|60" "DAILY_REPORT_HOUR|24" "TELEGRAM_ENABLED|2" \
+           "TELEGRAM_BOT_TOKEN|\$(touch $T/pwned)" "EMAIL_TO|a@b.com\"; touch $T/pwned; \"" "PATH|/tmp" "NOPE|1"; do
+  cfg_set "${bad%%|*}" "${bad#*|}" >/dev/null; rc=$?
+  assert_eq "config set refuses $bad" "1" "$rc"
+done
+assert_eq "config set: refused values leave the file unchanged" "$before" "$(cat "$CF")"
+assert_eq "config set: nothing was run" "no" "$([ -e "$T/pwned" ] && echo yes || echo no)"
+assert_eq "config get: token not set" "TELEGRAM_BOT_TOKEN=not set" "$(cfg_value TELEGRAM_BOT_TOKEN)"
+cfg_set TELEGRAM_BOT_TOKEN "123456:secret_Part-1" >/dev/null
+assert_eq "config get: token only as set" "TELEGRAM_BOT_TOKEN=set" "$(cfg_value TELEGRAM_BOT_TOKEN)"
+assert_not_has "config get: the token is never printed" "$(cfg get)" "secret_Part"
+assert_eq "config set: a negative chat id is fine" "0" "$(cfg_set TELEGRAM_CHAT_ID -100123 >/dev/null; echo $?)"
+assert_eq "config: unknown action fails" "1" "$(cfg bogus >/dev/null; echo $?)"
+
+# a new interval rewrites the cron line (crontab is replaced by a function: the real one is never touched)
+printf '*/5 * * * * old sample # snitchd-sample\n' > "$T/tab"
+( CONFIG_FILE="$CF"; STATE_DIR="$T/state"
+  crontab() { if [ "$1" = -l ]; then cat "$T/tab"; else cat > "$T/tab.new" && mv "$T/tab.new" "$T/tab"; fi; }
+  printf '7' | cmd_config set SAMPLE_INTERVAL_MIN >/dev/null 2>&1 )
+assert_has "config set: new interval goes into the cron line" "$(cat "$T/tab")" "*/7 * * * *"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
