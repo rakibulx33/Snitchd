@@ -141,6 +141,9 @@
         "lib/dash.sh",
         "tests/run.sh",
         "README.md",
+        "lib/web.py",
+        "lib/web.html",
+        "tests/test_web.sh",
         "tests/fixtures/"
       ],
       "tasks": "docs/build-plan.md  (section: M5 - Dashboard and tests)"
