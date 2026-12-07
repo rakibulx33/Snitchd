@@ -420,5 +420,20 @@ kept=$(printf '0 1 * * * backup.sh\n%s\n' "$line" | cron_strip)
 assert_eq "cron: strip removes only our line" "0 1 * * * backup.sh" "$kept"
 assert_eq "cron: strip on an empty crontab does not fail" "" "$(printf '' | cron_strip)"
 
+# ------------------------------------------------------------------ regressions
+
+# several zombies share one message, so only one event row may count as a sent alert
+reset_state
+healthy_mem
+SAMPLE_ZOMBIES=$'101\t50\ta\tp\n102\t50\tb\tp\n103\t50\tc\tp'
+rules_check >/dev/null
+rules_check >/dev/null
+assert_eq "zombies: every zombie still gets an event row" "3" "$(events_count)"
+assert_eq "zombies: one message counts as one sent alert" "1" "$(awk -F, 'NR > 1 && $7 == 1 { n++ } END { print n + 0 }' "$STATE_DIR/events.csv")"
+log_row memory.csv "$(now_iso),1,1,1,50.0,0,0.0,1,x,1"
+out=$(report_build)
+assert_has "zombies: report counts one alert" "$out" "1 sent (zombie ×1)"
+assert_has "zombies: report still counts three zombies" "$out" "3 zombies seen"
+
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
