@@ -79,3 +79,18 @@ From reading the code (not reproduced):
 3. Fix bugs 1, 2 and 3 (small changes), with one test each.
 4. Clean the shellcheck warnings, then remove `|| true`.
 5. Do the real tests: Ubuntu install, cron for 15 minutes, one real Telegram alert.
+
+## 6. Real tests on the Ubuntu laptop (2026-12-07, main `8b12623`)
+
+| "Done when" item (M4.8) | Result |
+|---|---|
+| `./install.sh`, then samples every 5 minutes | Pass: cron samples every 5 minutes from 18:35 to 19:35 |
+| One zombie alert per cool-down window | Pass: a real zombie alerted at 18:40; 18:45 was logged but not sent; next send at 21:00. Alerts reached the phone |
+| Daily report once per day | Sent at 21:01 (`last_report` has the date). A later sample on the same day was not checked |
+| Overlapping samples never corrupt a CSV | Pass (automated tests only) |
+| `kill` refuses PID 1 and zombies | Pass on the real system |
+
+Also checked: config created with permissions 600, the three demo programs build, and CPU and load values are real (12 CPUs).
+
+Seen: no samples between 19:35 and 21:00. The cause was not checked (cron does not run while a laptop is asleep).
+
