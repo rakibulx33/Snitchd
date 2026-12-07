@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd entry point (M4). Skeleton: commands are filled in by their owners (see docs/contracts.md 5.5).
+# snitchd entry point (M4). Commands are listed in docs/contracts.md section 5.5.
 set -uo pipefail
 PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
 
@@ -11,6 +11,8 @@ for m in mem proc cpu rules notify report dash; do
   [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
 done
 
+CRON_TAG="# snitchd-sample"
+
 usage() {
   cat <<USAGE
 usage: snitchd <command>
@@ -19,9 +21,295 @@ usage: snitchd <command>
 USAGE
 }
 
-case "${1:-}" in
-  status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall)
-    echo "snitchd: '$1' is not implemented yet" >&2; exit 1 ;;
-  ""|-h|--help|help) usage ;;
-  *) usage >&2; exit 1 ;;
-esac
+# ---------------------------------------------------------------- collecting one sample
+
+# collect_sample DIR SECONDS: run every collector and save each answer as a file in DIR.
+# The three collectors that need a time window (cpu_usage, cpu_ctxt, cpu_top) run at the same time
+# in the background, so the whole sample takes SECONDS, not three times SECONDS.
+collect_sample() {
+  local d="$1" secs="$2"
+  cpu_usage "$secs" > "$d/usage" 2>/dev/null &
+  cpu_ctxt "$secs" > "$d/ctxt" 2>/dev/null &
+  cpu_top 3 "$secs" > "$d/ctop" 2>/dev/null &
+  mem_summary > "$d/mem" 2>/dev/null
+  mem_top 5 > "$d/mtop" 2>/dev/null
+  cpu_load > "$d/load" 2>/dev/null
+  proc_state_counts > "$d/counts" 2>/dev/null
+  proc_zombies > "$d/zombies" 2>/dev/null
+  wait
+}
+
+# first_line FILE: first line of a file (empty text when the file is empty)
+first_line() { head -n 1 "$1" 2>/dev/null; }
+
+# ---------------------------------------------------------------- snitchd sample
+
+# One full cycle (what cron runs, build plan M4.2): lock, collect, log four CSV files, check rules, maybe report.
+cmd_sample() {
+  command -v flock >/dev/null 2>&1 || die "flock not found (install the util-linux package)"
+  state_init
+  exec 9> "$STATE_DIR/lock"
+  flock -n 9 || exit 0     # a previous run is still going: skip this one
+
+  local tmp ts mem counts load usage ctxt
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/snitchd.XXXXXX") || die "cannot make a temporary folder"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+  collect_sample "$tmp" "${SNITCHD_SAMPLE_SECS:-2}"
+
+  mem=$(<"$tmp/mem")
+  [ -n "$mem" ] || die "cannot read $PROC/meminfo"
+  counts=$(<"$tmp/counts"); load=$(<"$tmp/load"); usage=$(<"$tmp/usage"); ctxt=$(<"$tmp/ctxt")
+  SAMPLE_MEM="$mem"
+  SAMPLE_TOP_MEM=$(<"$tmp/mtop")
+  SAMPLE_TOP_CPU=$(<"$tmp/ctop")
+  SAMPLE_ZOMBIES=$(<"$tmp/zombies")
+  SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
+  # the CPU value of the previous sample is the last row of cpu.csv (read it before we add ours)
+  SAMPLE_PREV_CPU_PCT=$(awk -F, 'NR > 1 { v = $2 } END { print v }' "$STATE_DIR/cpu.csv" 2>/dev/null)
+
+  local tpid tkb tcomm cpid cpct ccomm
+  IFS=$'\t' read -r tpid tkb tcomm <<< "$(first_line "$tmp/mtop")"
+  IFS=$'\t' read -r cpid cpct ccomm <<< "$(first_line "$tmp/ctop")"
+
+  ts=$(now_iso)
+  log_row memory.csv "$ts,$(kv_get total_kb "$mem"),$(kv_get used_kb "$mem"),$(kv_get avail_kb "$mem"),$(kv_get avail_pct "$mem"),$(kv_get swap_used_kb "$mem"),$(kv_get swap_used_pct "$mem"),${tpid:--},$(csv_clean "${tcomm:--}"),${tkb:-0}"
+  log_row cpu.csv "$ts,$SAMPLE_CPU_PCT,$(kv_get load1 "$load"),$(kv_get load5 "$load"),$(kv_get load15 "$load"),$(kv_get ctxt_per_sec "$ctxt"),${cpid:--},$(csv_clean "${ccomm:--}"),${cpct:-0}"
+  # "sleeping" counts S (sleeping) and I (idle kernel threads), which both wait for something
+  log_row procs.csv "$ts,$(kv_get total "$counts"),$(kv_get R "$counts"),$(( $(kv_get S "$counts") + $(kv_get I "$counts") )),$(kv_get D "$counts"),$(kv_get T "$counts"),$(kv_get Z "$counts")"
+
+  rules_check
+  maybe_daily_report
+  return 0
+}
+
+# ---------------------------------------------------------------- snitchd status
+
+cmd_status() {
+  local tmp mem counts load usage
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/snitchd.XXXXXX") || die "cannot make a temporary folder"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$tmp'" EXIT
+  collect_sample "$tmp" "${SNITCHD_SAMPLE_SECS:-1}"
+  mem=$(<"$tmp/mem"); counts=$(<"$tmp/counts"); load=$(<"$tmp/load"); usage=$(<"$tmp/usage")
+  [ -n "$mem" ] || die "cannot read $PROC/meminfo"
+
+  local ram_line top_ram top_cpu zrow last
+  ram_line=$(awk -v t="$(kv_get total_kb "$mem")" -v u="$(kv_get used_kb "$mem")" -v st="$(kv_get swap_total_kb "$mem")" -v su="$(kv_get swap_used_kb "$mem")" \
+    'BEGIN { printf "%.1f / %.1f GiB used", u / 1048576, t / 1048576; printf "|%.1f / %.1f GiB used", su / 1048576, st / 1048576 }')
+  top_ram=$(head -n 3 "$tmp/mtop" | awk -F'\t' '{ printf "%s%s %.1f GiB", (NR > 1 ? " · " : ""), $3, $2 / 1048576 }')
+  top_cpu=$(awk -F'\t' '{ printf "%s%s %s%%", (NR > 1 ? " · " : ""), $3, $2 }' "$tmp/ctop")
+  zrow=$(first_line "$tmp/zombies")
+
+  printf 'snitchd · %s · %s\n\n' "$(host_name)" "$(date '+%Y-%m-%d %H:%M:%S')"
+  printf 'memory    %s      available %s%%\n' "${ram_line%%|*}" "$(kv_get avail_pct "$mem")"
+  printf 'swap      %s\n' "${ram_line#*|}"
+  printf 'cpu       %s%%    load %s %s %s   (%s cpus)\n' "$(kv_get cpu_pct "$usage")" "$(kv_get load1 "$load")" "$(kv_get load5 "$load")" "$(kv_get load15 "$load")" "$(kv_get ncpu "$usage")"
+  printf 'procs     %s total · R %s · S %s · D %s · T %s · I %s · Z %s\n' "$(kv_get total "$counts")" "$(kv_get R "$counts")" "$(kv_get S "$counts")" "$(kv_get D "$counts")" "$(kv_get T "$counts")" "$(kv_get I "$counts")" "$(kv_get Z "$counts")"
+  if [ -n "$zrow" ]; then
+    local zpid zppid zcomm zpcomm
+    IFS=$'\t' read -r zpid zppid zcomm zpcomm <<< "$zrow"
+    printf 'zombie    pid %s (%s) parent %s (%s) never called wait()\n' "$zpid" "$zcomm" "$zppid" "$zpcomm"
+  fi
+  printf 'top ram   %s\n' "${top_ram:-none}"
+  printf 'top cpu   %s\n' "${top_cpu:-none}"
+
+  last=$(awk -F, 'NR > 1 { v = $1 } END { print v }' "$STATE_DIR/memory.csv" 2>/dev/null)
+  printf 'last log  %s\n' "${last:-never (run: snitchd install)}"
+  if [ -s "$STATE_DIR/events.csv" ]; then
+    printf 'alerts    last 3 events:\n'
+    awk -F, 'NR > 1 { l[NR] = $1 "  " $2 "  " $5 "  " $6 } END { for (i = NR - 2; i <= NR; i++) if (i > 1) print "          " l[i] }' "$STATE_DIR/events.csv"
+  else
+    printf 'alerts    none yet\n'
+  fi
+}
+
+# ---------------------------------------------------------------- top / zombies / orphans / tree
+
+cmd_top() {
+  local mode=mem n=5 a
+  for a in "$@"; do
+    case "$a" in
+      --mem) mode=mem ;;
+      --cpu) mode=cpu ;;
+      ''|*[!0-9]*) die "usage: snitchd top [--mem|--cpu] [N]" ;;
+      *) n=$a ;;
+    esac
+  done
+  if [ "$mode" = mem ]; then
+    printf '%-8s %10s  %s\n' PID RSS_MIB COMM
+    mem_top "$n" | awk -F'\t' '{ printf "%-8s %10.1f  %s\n", $1, $2 / 1024, $3 }'
+  else
+    printf '%-8s %10s  %s\n' PID CPU_PCT COMM
+    cpu_top "$n" "${SNITCHD_SAMPLE_SECS:-1}" | awk -F'\t' '{ printf "%-8s %10s  %s\n", $1, $2, $3 }'
+  fi
+}
+
+cmd_zombies() {
+  local rows
+  rows=$(proc_zombies)
+  if [ -z "$rows" ]; then echo "no zombie processes"; return 0; fi
+  printf '%-8s %-8s %-18s %s\n' PID PPID COMM PARENT
+  printf '%s\n' "$rows" | awk -F'\t' '{ printf "%-8s %-8s %-18s %s\n", $1, $2, $3, $4 }'
+}
+
+cmd_orphans() {
+  local rows
+  rows=$(proc_orphans)
+  if [ -z "$rows" ]; then echo "no orphan processes"; return 0; fi
+  printf '%-8s %-8s %s\n' PID PPID COMM
+  printf '%s\n' "$rows" | awk -F'\t' '{ printf "%-8s %-8s %s\n", $1, $2, $3 }'
+}
+
+cmd_tree() {
+  local pid="${1:-}"
+  if [ -n "$pid" ] && ! [[ "$pid" =~ ^[0-9]+$ ]]; then die "usage: snitchd tree [PID]"; fi
+  proc_tree "$pid" || die "no such process: $pid"
+}
+
+# ---------------------------------------------------------------- snitchd kill PID (build plan M4.6)
+
+# proc_alive PID: the process exists and is not a zombie (a zombie is already dead).
+proc_alive() {
+  local info
+  info=$(proc_info "$1" 2>/dev/null) || return 1
+  [ "$(kv_get state "$info")" != Z ]
+}
+
+# kill_log PID COMM DETAIL: write the action to events.csv (under the lock, so it never mixes with a sample)
+kill_log() {
+  mkdir -p "$STATE_DIR"
+  (
+    flock -w 5 8 2>/dev/null
+    log_row events.csv "$(now_iso),kill,info,$1,$(csv_clean "$2"),$(csv_clean "$3"),0"
+  ) 8> "$STATE_DIR/lock"
+}
+
+cmd_kill() {
+  local pid="${1:-}" info state comm uid ppid answer i pinfo pcomm
+  [[ "$pid" =~ ^[0-9]+$ ]] || die "usage: snitchd kill PID"
+  if [ "$pid" -le 1 ]; then die "refusing to kill pid $pid (init, or a whole process group)"; fi
+  if [ "$pid" -eq "$$" ] || [ "$pid" -eq "$PPID" ]; then die "refusing to kill snitchd itself or the shell that started it"; fi
+
+  info=$(proc_info "$pid" 2>/dev/null) || die "no such process: $pid"
+  state=$(kv_get state "$info"); comm=$(kv_get comm "$info"); uid=$(kv_get uid "$info"); ppid=$(kv_get ppid "$info")
+
+  # a zombie is already dead: signals do nothing, only its parent can remove it
+  if [ "$state" = Z ]; then
+    pcomm="unknown"
+    if pinfo=$(proc_info "$ppid" 2>/dev/null); then pcomm=$(kv_get comm "$pinfo"); fi
+    die "pid $pid ($comm) is a zombie. It is already dead, so killing it does nothing. Kill its parent instead: pid $ppid ($pcomm)  ->  snitchd kill $ppid"
+  fi
+  # only the owner (or root) may signal a process
+  if [ "$uid" != "$(id -u)" ] && [ "$(id -u)" -ne 0 ]; then
+    die "pid $pid ($comm) belongs to another user (uid $uid). Run as root if you really need this."
+  fi
+
+  printf 'Send SIGTERM to %s (%s)? [y/N] ' "$pid" "$comm"
+  read -r answer || answer=n
+  case "$answer" in
+    y|Y|yes|YES) ;;
+    *) echo "cancelled"; kill_log "$pid" "$comm" "cancelled by user"; return 1 ;;
+  esac
+  kill -TERM "$pid" 2>/dev/null || die "could not send SIGTERM to pid $pid"
+
+  # SIGTERM lets the program save its data and exit by itself: give it 5 seconds
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    proc_alive "$pid" || break
+    sleep 0.5
+  done
+  if ! proc_alive "$pid"; then
+    echo "pid $pid ($comm) is gone"
+    kill_log "$pid" "$comm" "SIGTERM"
+    return 0
+  fi
+
+  # still alive: SIGKILL cannot be ignored but gives no chance to save data, so ask first
+  printf 'pid %s is still running after 5 s. Send SIGKILL? [y/N] ' "$pid"
+  read -r answer || answer=n
+  case "$answer" in
+    y|Y|yes|YES) ;;
+    *) echo "left running"; kill_log "$pid" "$comm" "SIGTERM ignored; SIGKILL declined"; return 1 ;;
+  esac
+  kill -KILL "$pid" 2>/dev/null || die "could not send SIGKILL to pid $pid"
+  sleep 0.5
+  if proc_alive "$pid"; then
+    kill_log "$pid" "$comm" "SIGKILL sent but still alive"
+    die "pid $pid is still alive after SIGKILL (stuck in the kernel?)"
+  fi
+  echo "pid $pid ($comm) was killed"
+  kill_log "$pid" "$comm" "SIGTERM ignored; SIGKILL"
+}
+
+# ---------------------------------------------------------------- report / test-alert
+
+cmd_report() {
+  case "${1:-}" in
+    --dry-run) SNITCHD_DRY_RUN=1 ;;
+    "") ;;
+    *) die "usage: snitchd report [--dry-run]" ;;
+  esac
+  notify "$(report_build)" || die "the report was built but could not be sent"
+}
+
+cmd_test_alert() {
+  if notify "snitchd · $(host_name) · $(date '+%H:%M')"$'\n'"TEST ALERT"$'\n'"If you can read this, snitchd notifications work."; then
+    echo "test alert sent"
+  else
+    die "test alert failed. Check TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and your internet (or msmtp for email)."
+  fi
+}
+
+# ---------------------------------------------------------------- install / uninstall (cron, build plan M4.7)
+
+# The cron line uses absolute paths because cron starts programs with almost no environment.
+cron_line() {
+  printf '*/%s * * * * "%s" sample >> "%s/cron.log" 2>&1 %s\n' "$SAMPLE_INTERVAL_MIN" "$ROOT/bin/snitchd" "$STATE_DIR" "$CRON_TAG"
+}
+# cron_strip: copy a crontab from stdin to stdout without our line, so install can be run again safely.
+cron_strip() { grep -v -- "$CRON_TAG" || true; }
+
+cmd_install() {
+  command -v crontab >/dev/null 2>&1 || die "crontab not found. Install cron, or use the systemd timer in systemd/."
+  state_init
+  { crontab -l 2>/dev/null | cron_strip; cron_line; } | crontab - || die "could not write the crontab"
+  echo "installed: snitchd samples every $SAMPLE_INTERVAL_MIN minutes (cron). Logs: $STATE_DIR"
+}
+
+cmd_uninstall() {
+  command -v crontab >/dev/null 2>&1 || die "crontab not found"
+  crontab -l 2>/dev/null | cron_strip | crontab - || die "could not write the crontab"
+  echo "removed the snitchd cron job (your logs in $STATE_DIR are kept)"
+}
+
+# ---------------------------------------------------------------- main
+
+main() {
+  local cmd="${1:-}"
+  case "$cmd" in
+    ""|-h|--help|help) usage; return 0 ;;
+    status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall) ;;
+    *) usage >&2; return 1 ;;
+  esac
+  shift
+  load_config
+  case "$cmd" in
+    status)     cmd_status ;;
+    sample)     cmd_sample ;;
+    top)        cmd_top "$@" ;;
+    zombies)    cmd_zombies ;;
+    orphans)    cmd_orphans ;;
+    tree)       cmd_tree "$@" ;;
+    kill)       cmd_kill "$@" ;;
+    report)     cmd_report "$@" ;;
+    test-alert) cmd_test_alert ;;
+    install)    cmd_install ;;
+    uninstall)  cmd_uninstall ;;
+    dashboard)
+      # M5 owns lib/dash.sh. The agreed entry function is dash_main.
+      if declare -F dash_main >/dev/null; then dash_main "$@"; else die "the dashboard (lib/dash.sh, M5) is not available yet"; fi ;;
+  esac
+}
+
+# run main only when executed, not when a test sources this file to reach the functions
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi
