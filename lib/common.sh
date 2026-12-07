@@ -3,6 +3,7 @@
 set -uo pipefail
 
 # Contract 5.1: every module reads kernel files through $PROC, never a hard-coded /proc.
+# shellcheck disable=SC2034  # used by the collector files
 PROC="${SNITCHD_PROC:-/proc}"
 STATE_DIR="${SNITCHD_STATE:-$HOME/.local/state/snitchd}"
 CONFIG_FILE="${SNITCHD_CONFIG:-$HOME/.config/snitchd/snitchd.conf}"
