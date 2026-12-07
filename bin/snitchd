@@ -18,6 +18,7 @@ usage() {
 usage: snitchd <command>
   status | dashboard | sample | top [--mem|--cpu] [N] | zombies | orphans
   tree [PID] | kill PID | report [--dry-run] | test-alert | install | uninstall
+  config get | config set KEY (value on standard input)
 USAGE
 }
 
@@ -282,13 +283,34 @@ cmd_uninstall() {
   echo "removed the snitchd cron job (your logs in $STATE_DIR are kept)"
 }
 
+# ---------------------------------------------------------------- config (version 2)
+
+# "config set KEY" reads the value from standard input, so a token never shows in the process list.
+cmd_config() {
+  local key="${2:-}" value
+  case "${1:-}" in
+    get) config_get ;;
+    set)
+      [ -n "$key" ] || die "usage: snitchd config set KEY   (the value is read from standard input)"
+      value=$(cat)
+      config_set "$key" "$value" || die "config: refused. Unknown setting or bad value for '$key'"
+      # a new interval needs a new cron line, but only if sampling is switched on
+      if [ "$key" = SAMPLE_INTERVAL_MIN ] && crontab -l 2>/dev/null | grep -q -- "$CRON_TAG"; then
+        load_config
+        cmd_install >/dev/null
+      fi
+      echo "saved $key" ;;
+    *) die "usage: snitchd config get | config set KEY" ;;
+  esac
+}
+
 # ---------------------------------------------------------------- main
 
 main() {
   local cmd="${1:-}"
   case "$cmd" in
     ""|-h|--help|help) usage; return 0 ;;
-    status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall) ;;
+    status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall|config) ;;
     *) usage >&2; return 1 ;;
   esac
   shift
@@ -305,6 +327,7 @@ main() {
     test-alert) cmd_test_alert ;;
     install)    cmd_install ;;
     uninstall)  cmd_uninstall ;;
+    config)     cmd_config "$@" ;;
     dashboard)
       # M5 owns lib/dash.sh. The agreed entry function is dash_main.
       if declare -F dash_main >/dev/null; then dash_main "$@"; else die "the dashboard (lib/dash.sh, M5) is not available yet"; fi ;;
