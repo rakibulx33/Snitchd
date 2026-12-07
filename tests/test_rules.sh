@@ -371,8 +371,12 @@ out=$(run_snitchd bogus 2>&1); rc=$?
 assert_eq "unknown command fails" "1" "$rc"
 out=$(run_snitchd 2>&1); rc=$?
 assert_eq "no command prints the usage and succeeds" "0" "$rc"
-out=$(run_snitchd dashboard 2>&1); rc=$?
-assert_eq "dashboard without M5's file fails with a message" "1" "$rc"
+# a copy without lib/dash.sh, so the real dashboard (it waits for a key) never starts in a test
+mkdir -p "$T/nodash/lib"; cp -r "$ROOT/bin" "$T/nodash/"
+for f in "$ROOT"/lib/*.sh; do [ "${f##*/}" = dash.sh ] || cp "$f" "$T/nodash/lib/"; done
+out=$(ROOT="$T/nodash" run_snitchd dashboard 2>&1); rc=$?
+assert_eq "dashboard without M5's file fails" "1" "$rc"
+assert_has "dashboard without M5's file says why" "$out" "not available yet"
 
 # a config that other users can read stops snitchd (contract 5.3)
 printf 'CPU_MAX_PCT=80\n' > "$T/loose.conf"; chmod 644 "$T/loose.conf"

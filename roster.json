@@ -106,7 +106,6 @@
         "systemd/",
         "install.sh",
         "Makefile",
-        "README.md",
         "CLAUDE.md",
         "roster.json",
         ".claude/",
@@ -134,13 +133,14 @@
         "dashboard",
         "tests"
       ],
-      "github_user": "TODO",
-      "email": "TODO",
+      "github_user": "smtoha",
+      "email": "60951657+smtoha@users.noreply.github.com",
       "branch_prefix": "m5-",
       "branch": "m5-dashboard",
       "owns": [
         "lib/dash.sh",
         "tests/run.sh",
+        "README.md",
         "tests/fixtures/"
       ],
       "tasks": "docs/build-plan.md  (section: M5 - Dashboard and tests)"
