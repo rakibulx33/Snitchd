@@ -100,6 +100,8 @@
         "lib/common.sh",
         "lib/rules.sh",
         "lib/notify.sh",
+        "lib/tgbot.sh",
+        "tests/test_bot.sh",
         "lib/report.sh",
         "tests/test_rules.sh",
         "config/",
@@ -141,6 +143,9 @@
         "lib/dash.sh",
         "tests/run.sh",
         "README.md",
+        "lib/web.py",
+        "lib/web.html",
+        "tests/test_web.sh",
         "tests/fixtures/"
       ],
       "tasks": "docs/build-plan.md  (section: M5 - Dashboard and tests)"

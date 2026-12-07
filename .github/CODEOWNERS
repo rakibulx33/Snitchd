@@ -12,6 +12,8 @@
 /lib/common.sh @rakibulx33
 /lib/rules.sh @rakibulx33
 /lib/notify.sh @rakibulx33
+/lib/tgbot.sh @rakibulx33
+/tests/test_bot.sh @rakibulx33
 /lib/report.sh @rakibulx33
 /tests/test_rules.sh @rakibulx33
 /config/ @rakibulx33
@@ -32,4 +34,7 @@
 /lib/dash.sh @smtoha
 /tests/run.sh @smtoha
 /README.md @smtoha
+/lib/web.py @smtoha
+/lib/web.html @smtoha
+/tests/test_web.sh @smtoha
 /tests/fixtures/ @smtoha
