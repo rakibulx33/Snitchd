@@ -9,3 +9,4 @@ First release.
 - Web and terminal dashboards, Telegram control.
 - Automatic log trimming (`SNITCHD_LOG_MAX_ROWS`).
 - `snitchd --version`, `install.sh`, `uninstall.sh`.
+- Control characters in process names are replaced before they are shown or logged.

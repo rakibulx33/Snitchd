@@ -11,6 +11,7 @@ CONF="$CONF_DIR/snitchd.conf"
 
 say() { printf 'snitchd install: %s\n' "$*"; }
 fail() { printf 'snitchd install: %s\n' "$*" >&2; exit 1; }
+[ ! "$DEST" -ef "$SRC" ] || fail "SNITCHD_PREFIX is the source folder itself: choose another folder"
 
 # 1. the tools snitchd needs. Missing ones are named so you can install them.
 missing=""

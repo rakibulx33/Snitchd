@@ -14,6 +14,8 @@ UNIT_DIR="$HOME/.config/systemd/user"
 say() { printf 'snitchd uninstall: %s\n' "$*"; }
 fail() { printf 'snitchd uninstall: %s\n' "$*" >&2; exit 1; }
 
+[ ! "$DEST" -ef "$SRC" ] || fail "SNITCHD_PREFIX is the source folder itself: choose another folder"
+
 case "${1:-}" in
   ""|--purge) ;;
   *) fail "usage: ./uninstall.sh [--purge]" ;;

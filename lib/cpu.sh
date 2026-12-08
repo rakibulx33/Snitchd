@@ -106,7 +106,7 @@ cpu_snapshot_procs() {
     [ -n "$line" ] || continue
     comm=${line#*(}
     comm=${comm%)*}
-    comm=${comm//$'\t'/ }
+    comm=${comm//[[:cntrl:]]/ }   # a process picks its own name: no tabs, newlines or escape codes
     rest=${line##*) }
     read -r -a f <<< "$rest"
     [ -n "${f[11]:-}" ] && [ -n "${f[12]:-}" ] || continue

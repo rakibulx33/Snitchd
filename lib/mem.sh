@@ -58,7 +58,7 @@ mem_top() {
     awk -v pid="$pid" '
       /^Name:/ {
         sub(/^Name:[ \t]*/, "")
-        gsub(/\t/, " ")
+        gsub(/[[:cntrl:]]/, " ")
         comm = $0
       }
       /^VmRSS:/ {

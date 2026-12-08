@@ -21,7 +21,7 @@ proc_read_entry() {
 
   comm=${line#*(}
   comm=${comm%)*}
-  comm=${comm//$'\t'/ }
+  comm=${comm//[[:cntrl:]]/ }   # a process picks its own name: no tabs, newlines or escape codes
   rest=${line##*) }
   read -r -a f <<< "$rest"
 

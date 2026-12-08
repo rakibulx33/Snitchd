@@ -8,6 +8,7 @@ export T
 crontab() { if [ "$1" = -l ]; then cat "$T/tab" 2>/dev/null; else cat > "$T/tab.new" && mv "$T/tab.new" "$T/tab"; fi; }
 systemctl() { echo "$*" >> "$T/systemctl.log"; }
 export -f crontab systemctl
+[ "$(bash -c 'type -t crontab')" = function ] || { echo "FAIL crontab stub not active; refusing to run"; exit 1; }
 
 pass=0; fail=0
 check() { if [ "$2" = "$3" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf 'FAIL %s\n  expected: %s\n  actual:   %s\n' "$1" "$2" "$3"; fi; }
