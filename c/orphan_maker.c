@@ -1,4 +1,4 @@
-/* orphan_maker.c - M2 demo: parent exits immediately so child is adopted by PID 1 / subreaper. */
+/* orphan_maker.c - demo: parent exits immediately so child is adopted by PID 1 / subreaper. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

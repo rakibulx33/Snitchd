@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M4 tests: config, CSV logging, notify, rules and cool-down, daily report, sample, kill, cron.
+# Tests: config, CSV logging, notify, rules and cool-down, daily report, sample, kill, cron.
 # Everything runs on a fake /proc and a temporary state folder, with SNITCHD_DRY_RUN=1 (nothing is sent).
 set -uo pipefail
 
@@ -88,7 +88,7 @@ mk_proc() {
 }
 mk_proc "$T/proc"
 
-# ------------------------------------------------------------------ config (contract 5.3)
+# ------------------------------------------------------------------ config
 
 reset_state
 CONFIG_FILE="$T/missing.conf"
@@ -114,18 +114,18 @@ out=$( (load_config) 2>&1 ); rc=$?
 assert_eq "config: bad number is refused" "1" "$rc"
 assert_has "config: bad number message names the key" "$out" "CPU_MAX_PCT"
 
-# ------------------------------------------------------------------ log_row (contract 5.2, 5.4)
+# ------------------------------------------------------------------ log_row
 
 reset_state
 log_row events.csv "t1,rule,high,1,x,d,1"
 log_row events.csv "t2,rule,high,2,y,d,0"
 assert_eq "log_row: header written once, then rows" "3" "$(awk 'END { print NR }' "$STATE_DIR/events.csv")"
-assert_eq "log_row: header is the contract header" "timestamp,rule,severity,pid,comm,detail,notified" "$(awk 'NR == 1' "$STATE_DIR/events.csv")"
+assert_eq "log_row: header is the expected header" "timestamp,rule,severity,pid,comm,detail,notified" "$(awk 'NR == 1' "$STATE_DIR/events.csv")"
 log_row memory.csv "t1,1,2,3,4,5,6,7,x,9"
 assert_eq "log_row: each file has its own header" "timestamp,total_kb,used_kb,avail_kb,avail_pct,swap_used_kb,swap_used_pct,top_pid,top_comm,top_rss_kb" "$(awk 'NR == 1' "$STATE_DIR/memory.csv")"
 assert_eq "csv_clean removes commas and newlines" "a b c" "$(csv_clean $'a,b\nc')"
 
-# ------------------------------------------------------------------ notify (contract 5.2)
+# ------------------------------------------------------------------ notify
 
 reset_state
 out=$(notify "hello")
@@ -177,7 +177,7 @@ assert_eq "retry: next sample sends it" "1" "$(event_field 2 7)"
 assert_eq "retry: cool-down starts after the successful send" "yes" "$([ -e "$STATE_DIR/cooldown/low_memory" ] && echo yes || echo no)"
 PATH="$OLD_PATH"
 
-# ------------------------------------------------------------------ rules and cool-down (build plan M4.3)
+# ------------------------------------------------------------------ rules and cool-down
 
 reset_state
 healthy_mem
@@ -278,7 +278,7 @@ SAMPLE_ZOMBIES=$'9000\t1\tbrief\tinit'
 out=$(rules_check)
 assert_eq "zombie: a different, brand-new zombie is not an alert yet" "" "$out"
 
-# ------------------------------------------------------------------ daily report (build plan M4.5)
+# ------------------------------------------------------------------ daily report
 
 reset_state
 day=$(today)
@@ -375,15 +375,15 @@ assert_eq "no command prints the usage and succeeds" "0" "$rc"
 mkdir -p "$T/nodash/lib"; cp -r "$ROOT/bin" "$T/nodash/"
 for f in "$ROOT"/lib/*.sh; do [ "${f##*/}" = dash.sh ] || cp "$f" "$T/nodash/lib/"; done
 out=$(ROOT="$T/nodash" run_snitchd dashboard 2>&1); rc=$?
-assert_eq "dashboard without M5's file fails" "1" "$rc"
-assert_has "dashboard without M5's file says why" "$out" "not available yet"
+assert_eq "dashboard without lib/dash.sh fails" "1" "$rc"
+assert_has "dashboard without lib/dash.sh says why" "$out" "not available"
 
-# a config that other users can read stops snitchd (contract 5.3)
+# a config that other users can read stops snitchd
 printf 'CPU_MAX_PCT=80\n' > "$T/loose.conf"; chmod 644 "$T/loose.conf"
 out=$(SNITCHD_CONFIG="$T/loose.conf" SNITCHD_PROC="$T/proc" SNITCHD_STATE="$T/state" bash "$ROOT/bin/snitchd" sample 2>&1); rc=$?
 assert_eq "snitchd refuses to start with a world-readable config" "1" "$rc"
 
-# ------------------------------------------------------------------ snitchd kill (build plan M4.6)
+# ------------------------------------------------------------------ snitchd kill
 
 out=$( (cmd_kill 1) 2>&1 ); rc=$?
 assert_eq "kill: refuses pid 1 (exit)" "1" "$rc"
@@ -414,7 +414,7 @@ wait "$spid" 2>/dev/null; wrc=$?
 assert_eq "kill: the process ended by SIGTERM (exit status 143)" "143" "$wrc"
 assert_has "kill: the actions are logged in events.csv" "$(cat "$STATE_DIR/events.csv")" ",kill,info,$spid,sleep,SIGTERM,0"
 
-# ------------------------------------------------------------------ cron lines (build plan M4.7)
+# ------------------------------------------------------------------ cron lines
 
 line=$( (SAMPLE_INTERVAL_MIN=5; STATE_DIR=/var/s; ROOT=/opt/snitchd; cron_line) )
 assert_has "cron: runs every N minutes" "$line" "*/5 * * * *"
@@ -450,7 +450,7 @@ SAMPLE_TOP_MEM=$'77\t3000000\thog'
 out=$( (load_config; rules_check) 2>&1 )
 assert_has "config: ram_hog works with a leading zero limit" "$out" "RAM HOG"
 
-# the installer must create the config where snitchd reads it (contract 5.3), even with XDG_CONFIG_HOME set
+# the installer must create the config where snitchd reads it, even with XDG_CONFIG_HOME set
 # (only the CONF_DIR line is evaluated: running install.sh here could change the real crontab)
 installed=$(HOME=/h XDG_CONFIG_HOME=/x bash -c "$(grep '^CONF_DIR=' "$ROOT/install.sh")"$'\n''echo "$CONF_DIR/snitchd.conf"')
 read_from=$(HOME=/h XDG_CONFIG_HOME=/x SNITCHD_CONFIG="" bash -c '. "$1"; echo "$CONFIG_FILE"' _ "$ROOT/lib/common.sh")
@@ -492,7 +492,7 @@ printf '*/5 * * * * old sample # snitchd-sample\n' > "$T/tab"
   printf '7' | cmd_config set SAMPLE_INTERVAL_MIN >/dev/null 2>&1 )
 assert_has "config set: new interval goes into the cron line" "$(cat "$T/tab")" "*/7 * * * *"
 
-# ------------------------------------------------------------------ bugs 4 to 9 and the guard hook
+# ------------------------------------------------------------------ bugs 4 to 9
 
 # bug 4: zombie memory from long ago (before a reboot) must not count as "the previous sample"
 reset_state
@@ -544,12 +544,27 @@ mkdir -p "$T/home/.config/systemd/user"; : > "$T/home/.config/systemd/user/snitc
   cmd_uninstall >/dev/null )
 assert_has "bug 9: the timer is disabled" "$(cat "$T/systemctl.log")" "--user disable --now snitchd.timer"
 
-# guard hook: no way into ~/.ssh by changing folder first
-guard() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" \
-  | CLAUDE_PROJECT_DIR="$ROOT" python3 "$ROOT/.claude/hooks/guard.py" >/dev/null 2>&1; echo $?; }
-assert_eq "guard: cd into .ssh then read is blocked" "2" "$(guard 'cd ~/.ssh && cat id_ed25519')"
-assert_eq "guard: pushd into .ssh is blocked" "2" "$(guard 'pushd /home/u/.ssh; head id_rsa')"
-assert_eq "guard: showing public keys still works" "0" "$(guard 'cat ~/.ssh/id_ed25519.pub')"
+# ------------------------------------------------------------------ log retention and version
+
+reset_state
+for i in 1 2 3 4 5; do log_row memory.csv "row$i"; printf 'line%s\n' "$i" >> "$STATE_DIR/cron.log"; done
+SNITCHD_LOG_MAX_ROWS=3 log_trim "$STATE_DIR/memory.csv"
+SNITCHD_LOG_MAX_ROWS=3 log_trim "$STATE_DIR/cron.log"
+assert_eq "trim: csv keeps the header and the newest rows" "$(log_header memory.csv; printf 'row3\nrow4\nrow5')" "$(cat "$STATE_DIR/memory.csv")"
+assert_eq "trim: a plain log keeps the newest lines" $'line3\nline4\nline5' "$(cat "$STATE_DIR/cron.log")"
+before=$(cat "$STATE_DIR/memory.csv")
+SNITCHD_LOG_MAX_ROWS=abc log_trim "$STATE_DIR/memory.csv"
+assert_eq "trim: a bad limit uses the default" "$before" "$(cat "$STATE_DIR/memory.csv")"
+SNITCHD_LOG_MAX_ROWS=3 log_trim "$STATE_DIR/missing.csv"
+assert_eq "trim: a missing file is not created" "no" "$([ -e "$STATE_DIR/missing.csv" ] && echo yes || echo no)"
+reset_state
+for i in 1 2 3 4 5; do log_row procs.csv "old$i"; done
+SNITCHD_LOG_MAX_ROWS=2 run_snitchd sample >/dev/null 2>&1
+assert_eq "trim: sample trims the logs" "3" "$(awk 'END { print NR }' "$STATE_DIR/procs.csv")"
+
+out=$(run_snitchd --version 2>&1); rc=$?
+assert_eq "version: exit code" "0" "$rc"
+assert_eq "version: matches the changelog" "snitchd $(sed -n 's/^## \([0-9.]*\).*/\1/p' "$ROOT/CHANGELOG.md" | head -n 1)" "$out"
 
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

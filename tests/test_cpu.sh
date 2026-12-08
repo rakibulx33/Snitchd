@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M3 CPU collector tests (uses fake /proc fixtures, no sleep required).
+# CPU collector tests (uses fake /proc fixtures, no sleep required).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -95,7 +95,7 @@ out_top_all="$(SNITCHD_CLK_TCK=100 cpu_top 10 2 "$TMP_TEST/p1" "$TMP_TEST/p2")"
 expected_top_all="$(printf '103\t125.0\tfoo) bar\n101\t100.0\tcpu_burner\n102\t30.0\tWeb Content')"
 assert_eq "cpu_top skips vanished and newcomer PIDs" "$expected_top_all" "$out_top_all"
 
-# --- Fixture 7: standard contract signatures via SNITCHD_PROC (short 0.1s sleep) ---
+# --- Fixture 7: standard function signatures via SNITCHD_PROC (short 0.1s sleep) ---
 cp "$TMP_TEST/stat1" "$TMP_TEST/p1/stat"
 SNITCHD_PROC="$TMP_TEST/p1"
 out_live_usage="$(cpu_usage 0.1)"

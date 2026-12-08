@@ -1,4 +1,4 @@
-/* zombie_maker.c - M2 demo: child exits while parent sleeps without calling wait(). */
+/* zombie_maker.c - demo: child exits while parent sleeps without calling wait(). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd notifications (M4): Telegram and email. Sourced by bin/snitchd; do not run directly.
+# snitchd notifications: Telegram and email. Sourced by bin/snitchd; do not run directly.
 set -uo pipefail
 
 # A channel is used only when it is switched on AND has the details it needs.
@@ -32,7 +32,7 @@ notify_email() {
     | msmtp "$EMAIL_TO" >/dev/null 2>&1
 }
 
-# notify "text": contract 5.2. Sends to every enabled channel.
+# notify "text": sends to every enabled channel.
 # Returns 0 when at least one channel delivered it, 1 otherwise (so the caller can retry later).
 # With SNITCHD_DRY_RUN=1 it prints the message instead of sending (tests and demos use this).
 notify() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""snitchd M5 local web dashboard server (Python 3 stdlib only)."""
+"""snitchd local web dashboard server (Python 3 stdlib only)."""
 
 import argparse
 import csv
@@ -356,7 +356,7 @@ class DashboardState:
         return {
             "ok": True,
             "supported": supported,
-            "message": "" if supported else "snitchd config get/set is not available yet (pending M4 update).",
+            "message": "" if supported else "snitchd config get/set is not available.",
             "settings": settings,
             "token_set": token_set,
         }

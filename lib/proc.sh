@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd M2 process collector. Sourced by bin/snitchd and tests; do not run directly.
+# snitchd process collector. Sourced by bin/snitchd and tests; do not run directly.
 set -uo pipefail
 
 PROC="${SNITCHD_PROC:-${PROC:-/proc}}"

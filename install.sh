@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# snitchd installer (M4): copy the files, link the command, create the config, add the cron job.
+# snitchd installer: copy the files, link the command, create the config, add the cron job.
 # Usage: ./install.sh        (run it again any time to update; it never overwrites your config)
 set -uo pipefail
 
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="${SNITCHD_PREFIX:-$HOME/.local/share/snitchd}"
 BIN_DIR="${SNITCHD_BIN_DIR:-$HOME/.local/bin}"
-CONF_DIR="$HOME/.config/snitchd"   # contract 5.3: the same place lib/common.sh reads (cron has no XDG variables)
+CONF_DIR="$HOME/.config/snitchd"   # the same place lib/common.sh reads (cron has no XDG variables)
 CONF="$CONF_DIR/snitchd.conf"
 
 say() { printf 'snitchd install: %s\n' "$*"; }
 fail() { printf 'snitchd install: %s\n' "$*" >&2; exit 1; }
 
-# 1. the tools snitchd needs (contract 5.6). Missing ones are named so you can install them.
+# 1. the tools snitchd needs. Missing ones are named so you can install them.
 missing=""
 for tool in awk sed grep sort head date flock curl find; do
   command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
@@ -20,9 +20,11 @@ done
 [ -z "$missing" ] || fail "missing tools:$missing (on Ubuntu: sudo apt install util-linux curl gawk findutils)"
 command -v crontab >/dev/null 2>&1 || say "warning: crontab not found. Install cron (sudo apt install cron) or use the systemd timer in systemd/."
 
+command -v python3 >/dev/null 2>&1 || say "warning: python3 not found. The web dashboard and Telegram control need it."
+
 # 2. copy the program (never the .git folder or tests)
 mkdir -p "$DEST" "$BIN_DIR" || fail "cannot create $DEST or $BIN_DIR"
-for d in bin lib c config systemd; do
+for d in bin lib c config systemd scripts; do
   rm -rf "${DEST:?}/$d"
   cp -r "$SRC/$d" "$DEST/$d" || fail "could not copy $d"
 done

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd M5 test runner: runs each test_*.sh separately with bash, plus M5 fixture & dashboard tests.
+# snitchd test runner: runs each test_*.sh separately with bash, plus fixture & dashboard tests.
 set -uo pipefail
 
 TESTS_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,16 +20,16 @@ for t in test_*.sh; do
   fi
 done
 
-# --- M5 fixture and dashboard tests ---
-m5_pass=0
-m5_fail=0
+# --- fixture and dashboard tests ---
+dash_pass_n=0
+dash_fail_n=0
 
 assert_eq() {
   local name="$1" expected="$2" actual="$3"
   if [ "$expected" = "$actual" ]; then
-    m5_pass=$((m5_pass + 1))
+    dash_pass_n=$((dash_pass_n + 1))
   else
-    m5_fail=$((m5_fail + 1))
+    dash_fail_n=$((dash_fail_n + 1))
     printf 'FAIL %s\n  expected: %s\n  actual:   %s\n' "$name" "$expected" "$actual"
   fi
 }
@@ -37,15 +37,15 @@ assert_eq() {
 assert_has() {
   local name="$1" haystack="$2" needle="$3"
   case "$haystack" in
-    *"$needle"*) m5_pass=$((m5_pass + 1)) ;;
+    *"$needle"*) dash_pass_n=$((dash_pass_n + 1)) ;;
     *)
-      m5_fail=$((m5_fail + 1))
+      dash_fail_n=$((dash_fail_n + 1))
       printf 'FAIL %s\n  expected substring: %s\n  actual:\n%s\n' "$name" "$needle" "$haystack"
       ;;
   esac
 }
 
-run_m5_tests() {
+run_dash_tests() {
   # shellcheck source=../lib/common.sh
   . "$ROOT/lib/common.sh"
   # shellcheck source=../lib/mem.sh
@@ -153,9 +153,9 @@ run_m5_tests() {
 }
 
 ran=$((ran + 1))
-run_m5_tests
-printf 'dash & fixture tests: %d passed, %d failed\n' "$m5_pass" "$m5_fail"
-if [ "$m5_fail" -eq 0 ]; then
+run_dash_tests
+printf 'dash & fixture tests: %d passed, %d failed\n' "$dash_pass_n" "$dash_fail_n"
+if [ "$dash_fail_n" -eq 0 ]; then
   echo "PASS dash_and_fixtures"
 else
   echo "FAIL dash_and_fixtures"

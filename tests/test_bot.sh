@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M4 tests for Telegram control. No network: curl is replaced by a function.
+# Tests for Telegram control. No network: curl is replaced by a function.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

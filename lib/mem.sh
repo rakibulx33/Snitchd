@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd M1 memory collector. Sourced by bin/snitchd and tests; do not run directly.
+# snitchd memory collector. Sourced by bin/snitchd and tests; do not run directly.
 set -uo pipefail
 
 PROC="${SNITCHD_PROC:-${PROC:-/proc}}"

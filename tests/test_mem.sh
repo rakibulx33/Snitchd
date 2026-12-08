@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M1 memory collector tests (uses fake /proc fixtures).
+# Memory collector tests (uses fake /proc fixtures).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

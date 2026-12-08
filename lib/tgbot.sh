@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd Telegram control (M4). Sourced by bin/snitchd; do not run directly.
+# snitchd Telegram control. Sourced by bin/snitchd; do not run directly.
 # Message text is only compared and checked, never run as a command.
 set -uo pipefail
 

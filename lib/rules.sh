@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd rules engine (M4): thresholds, events and cool-down. Sourced by bin/snitchd; do not run directly.
+# snitchd rules engine: thresholds, events and cool-down. Sourced by bin/snitchd; do not run directly.
 set -uo pipefail
 
 # rules_check reads what the sampler just measured from these variables:
@@ -40,7 +40,7 @@ rule_notify() {
   return 0
 }
 
-# rule_log RULE SEVERITY PID COMM DETAIL: one row in events.csv (contract 5.4).
+# rule_log RULE SEVERITY PID COMM DETAIL: one row in events.csv.
 rule_log() {
   log_row events.csv "$(now_iso),$1,$2,$3,$(csv_clean "$4"),$(csv_clean "$5"),$RULE_NOTIFIED"
 }
@@ -57,7 +57,7 @@ mib() {
   awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GiB", kb / 1048576; else printf "%d MiB", kb / 1024 }'
 }
 
-# rules_check: run every rule against the SAMPLE_* variables (docs/contracts.md, build plan M4.3).
+# rules_check: run every rule against the SAMPLE_* variables.
 rules_check() {
   local avail_pct swap_pct swap_total
   local tpid tkb tcomm cpid cpct ccomm fix msg

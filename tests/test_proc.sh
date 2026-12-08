@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M2 process collector tests (uses fake /proc fixtures; safe on any OS).
+# Process collector tests (uses fake /proc fixtures; safe on any OS).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# M5 web dashboard tests: auth key, Host check, token secrecy, settings validation, and live/history/kill APIs.
+# Web dashboard tests: auth key, Host check, token secrecy, settings validation, and live/history/kill APIs.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

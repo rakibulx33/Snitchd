@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# snitchd shared helpers (M4). Sourced by bin/snitchd and every lib/*.sh. Do not run directly.
+# snitchd shared helpers. Sourced by bin/snitchd and every lib/*.sh. Do not run directly.
 set -uo pipefail
 
-# Contract 5.1: every module reads kernel files through $PROC, never a hard-coded /proc.
+# Every module reads kernel files through $PROC, never a hard-coded /proc.
 # shellcheck disable=SC2034  # used by the collector files
 PROC="${SNITCHD_PROC:-/proc}"
 STATE_DIR="${SNITCHD_STATE:-$HOME/.local/state/snitchd}"
@@ -10,12 +10,12 @@ CONFIG_FILE="${SNITCHD_CONFIG:-$HOME/.config/snitchd/snitchd.conf}"
 
 die() { echo "snitchd: $*" >&2; exit 1; }
 
-# Timestamps use the ISO format from contract 5.4 so CSV files sort and plot correctly.
+# Timestamps use the ISO format so CSV files sort and plot correctly.
 now_iso() { date '+%Y-%m-%dT%H:%M:%S'; }
 today() { date '+%Y-%m-%d'; }
 host_name() { uname -n 2>/dev/null || echo unknown; }
 
-# ---------------------------------------------------------------- configuration (contract 5.3)
+# ---------------------------------------------------------------- configuration
 
 # Default values. A config file only needs the lines the user wants to change.
 config_defaults() {
@@ -126,7 +126,7 @@ config_get() {
   done
 }
 
-# ---------------------------------------------------------------- state folder and CSV logs (contract 5.4)
+# ---------------------------------------------------------------- state folder and CSV logs
 
 state_init() {
   mkdir -p "$STATE_DIR/cooldown" 2>/dev/null || die "cannot create state folder $STATE_DIR"
@@ -142,7 +142,7 @@ csv_clean() {
   printf '%s' "$s"
 }
 
-# The first line of each CSV file (the column names from contract 5.4).
+# The first line of each CSV file (the column names).
 log_header() {
   case "$(basename "$1")" in
     memory.csv) echo "timestamp,total_kb,used_kb,avail_kb,avail_pct,swap_used_kb,swap_used_pct,top_pid,top_comm,top_rss_kb" ;;
@@ -167,6 +167,27 @@ log_row() {
     header=$(log_header "$path") && printf '%s\n' "$header" >> "$path"
   fi
   printf '%s\n' "$row" >> "$path"
+}
+
+# log_trim FILE: keep only the newest SNITCHD_LOG_MAX_ROWS lines, plus the header of a CSV file.
+# The sampler calls it while it holds the flock. It waits until the file is 10% over the limit,
+# so a full log is not rewritten on every sample.
+log_trim() {
+  local path="$1" max="${SNITCHD_LOG_MAX_ROWS:-100000}" lines header="" tmp
+  [[ "$max" =~ ^[1-9][0-9]{0,8}$ ]] || max=100000
+  [ -f "$path" ] || return 0
+  header=$(log_header "$path") || header=""
+  lines=$(wc -l < "$path")
+  [ -z "$header" ] || lines=$((lines - 1))
+  [ "$lines" -gt $((max + max / 10)) ] || return 0
+  tmp=$(mktemp "$path.XXXXXX") || return 1
+  { [ -z "$header" ] || printf '%s\n' "$header"; tail -n "$max" "$path"; } > "$tmp" || { rm -f "$tmp"; return 1; }
+  if [ -n "$header" ]; then
+    mv "$tmp" "$path"      # one step, so the dashboard never reads half a file
+  else
+    cat "$tmp" > "$path"   # cron holds cron.log open: keep the same file
+    rm -f "$tmp"
+  fi
 }
 
 # ---------------------------------------------------------------- small helpers

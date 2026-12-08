@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd entry point (M4). Commands are listed in docs/contracts.md section 5.5.
+# snitchd entry point. Commands are listed in docs/ARCHITECTURE.md.
 set -uo pipefail
 PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
 
@@ -11,6 +11,7 @@ for m in mem proc cpu rules notify report dash tgbot; do
   [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
 done
 
+VERSION="1.0.0"
 CRON_TAG="# snitchd-sample"
 
 usage() {
@@ -19,6 +20,7 @@ usage: snitchd <command>
   status | dashboard | sample | top [--mem|--cpu] [N] | zombies | orphans
   tree [PID] | kill PID | report [--dry-run] | test-alert | install | uninstall
   config get | config set KEY (value on standard input) | bot [install|uninstall]
+  --help | --version
 USAGE
 }
 
@@ -45,7 +47,7 @@ first_line() { head -n 1 "$1" 2>/dev/null; }
 
 # ---------------------------------------------------------------- snitchd sample
 
-# One full cycle (what cron runs, build plan M4.2): lock, collect, log four CSV files, check rules, maybe report.
+# One full cycle (what cron runs): lock, collect, log four CSV files, check rules, maybe report.
 # prev_cpu_pct: the CPU value of the previous sample (last row of cpu.csv), only if it is recent.
 prev_cpu_pct() {
   file_fresh "$STATE_DIR/cpu.csv" || return 0
@@ -89,6 +91,8 @@ cmd_sample() {
 
   rules_check
   maybe_daily_report
+  local f
+  for f in memory.csv cpu.csv procs.csv events.csv cron.log; do log_trim "$STATE_DIR/$f"; done
   return 0
 }
 
@@ -180,7 +184,7 @@ cmd_tree() {
   proc_tree "$pid" || die "no such process: $pid"
 }
 
-# ---------------------------------------------------------------- snitchd kill PID (build plan M4.6)
+# ---------------------------------------------------------------- snitchd kill PID
 
 # proc_alive PID: the process exists and is not a zombie (a zombie is already dead).
 proc_alive() {
@@ -282,7 +286,7 @@ cmd_test_alert() {
   fi
 }
 
-# ---------------------------------------------------------------- install / uninstall (cron, build plan M4.7)
+# ---------------------------------------------------------------- install / uninstall (cron)
 
 # The cron line uses absolute paths because cron starts programs with almost no environment.
 cron_line() {
@@ -334,6 +338,7 @@ main() {
   local cmd="${1:-}"
   case "$cmd" in
     ""|-h|--help|help) usage; return 0 ;;
+    -V|--version|version) echo "snitchd $VERSION"; return 0 ;;
     status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall|config|bot) ;;
     *) usage >&2; return 1 ;;
   esac
@@ -360,8 +365,8 @@ main() {
         *)         die "usage: snitchd bot [install|uninstall]" ;;
       esac ;;
     dashboard)
-      # M5 owns lib/dash.sh. The agreed entry function is dash_main.
-      if declare -F dash_main >/dev/null; then dash_main "$@"; else die "the dashboard (lib/dash.sh, M5) is not available yet"; fi ;;
+      # the entry function of lib/dash.sh is dash_main
+      if declare -F dash_main >/dev/null; then dash_main "$@"; else die "the dashboard (lib/dash.sh) is not available"; fi ;;
   esac
 }
 

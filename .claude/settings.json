@@ -4,28 +4,8 @@
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
-      "Bash(git fetch:*)",
-      "Bash(git rebase:*)",
-      "Bash(git switch:*)",
-      "Bash(git branch:*)",
-      "Bash(git config --local:*)",
-      "Bash(git remote:*)",
-      "Bash(git ls-remote:*)",
-      "Bash(make:*)",
-      "Bash(bash tests/:*)",
-      "Bash(shellcheck:*)",
-      "Bash(scripts/ssh-check.sh)",
-      "Bash(scripts/contributions.sh:*)",
-      "Bash(ssh -T git@github.com)",
-      "Bash(gh pr create:*)",
-      "Bash(gh pr list:*)",
-      "Bash(gh pr view:*)",
-      "Bash(gh pr checks:*)",
-      "Bash(scripts/setup-identity.sh:*)",
-      "Bash(python3 scripts/ownership.py:*)"
+      "Bash(make test)",
+      "Bash(make lint)"
     ],
     "deny": [
       "Bash(git push --force:*)",
@@ -33,30 +13,8 @@
       "Bash(sudo:*)",
       "Bash(rm -rf:*)",
       "Read(.env)",
-      "Read(**/snitchd.conf)"
-    ]
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "rm -f \"$CLAUDE_PROJECT_DIR/.claude/.active_member\"; echo 'snitchd team repo. Nobody is identified yet. Ask who is working (name or member number) and follow CLAUDE.md.'"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""
-          }
-        ]
-      }
+      "Read(**/snitchd.conf)",
+      "Read(~/.ssh/id_*)"
     ]
   }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd M3 CPU collector. Sourced by bin/snitchd and tests; do not run directly.
+# snitchd CPU collector. Sourced by bin/snitchd and tests; do not run directly.
 set -uo pipefail
 
 PROC="${SNITCHD_PROC:-${PROC:-/proc}}"

@@ -65,7 +65,7 @@ cd Snitchd
 ```
 
 `./install.sh` will:
-- Copy `bin/`, `lib/`, `c/`, `config/`, and `systemd/` to `~/.local/share/snitchd`
+- Copy `bin/`, `lib/`, `c/`, `config/`, `systemd/`, and `scripts/` to `~/.local/share/snitchd`
 - Link `~/.local/bin/snitchd`
 - Compile the C demo programs (`zombie_maker`, `orphan_maker`, `cpu_burner`) if `gcc` is installed
 - Create `~/.config/snitchd/snitchd.conf` with permissions `600` (if it does not already exist)
@@ -75,6 +75,15 @@ cd Snitchd
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
+```
+
+### Update and uninstall
+
+To update, run `git pull` and `./install.sh` again; your config is kept.
+
+```bash
+./uninstall.sh           # removes the program, cron job and services; keeps config and logs
+./uninstall.sh --purge   # removes config and logs too
 ```
 
 ### Alternative: systemd user timer (instead of cron)
@@ -116,7 +125,7 @@ EMAIL_TO=""
 3. Run the helper script and follow the prompts:
 
 ```bash
-bash scripts/telegram-setup.sh
+bash ~/.local/share/snitchd/scripts/telegram-setup.sh
 ```
 
 Or test manually anytime with:
@@ -155,6 +164,7 @@ Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/r
 | `snitchd config get` | Show the current settings |
 | `snitchd config set KEY` | Change one setting (the value is read from standard input) |
 | `snitchd bot [install\|uninstall]` | Run Telegram control, or turn its background service on or off |
+| `snitchd --version` | Print the version |
 
 ## State & CSV Logs
 
@@ -167,6 +177,8 @@ All runtime data is written under `~/.local/state/snitchd/`:
 - `cooldown/<rule>` — marker files tracking when each rule last alerted
 - `seen_zombies` — zombie PIDs from the previous sample (alerts trigger when seen twice in a row)
 - `last_report` — `YYYY-MM-DD` date of the last sent daily report
+
+A CSV file or `cron.log` that grows 10% past 100000 lines is trimmed back to its newest 100000. To change the limit, add `SNITCHD_LOG_MAX_ROWS=50000` to the config file.
 
 ## Testing & Demos
 
@@ -183,3 +195,7 @@ Demo programs compiled during `./install.sh` (located in `~/.local/share/snitchd
 - `zombie_maker [seconds]` — creates a zombie process until the parent exits
 - `orphan_maker` — forks a child that gets re-parented after the parent exits
 - `cpu_burner` — busy loop for demonstrating CPU usage and `nice -n 19` scheduling in `snitchd dashboard`
+
+## More
+
+[Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

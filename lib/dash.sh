@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd M5 live neon dashboard. Sourced by bin/snitchd and tests; do not run directly.
+# snitchd live neon dashboard. Sourced by bin/snitchd and tests; do not run directly.
 set -uo pipefail
 
 _DASH_TMP=""

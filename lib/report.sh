@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snitchd daily report (M4). Sourced by bin/snitchd; do not run directly.
+# snitchd daily report. Sourced by bin/snitchd; do not run directly.
 set -uo pipefail
 
 # A light closing line, in the spirit of ram-altman. One is picked by the day of the year so it rotates.

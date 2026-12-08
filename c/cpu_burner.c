@@ -1,4 +1,4 @@
-/* cpu_burner.c - M3 busy-loop demo to drive one CPU core to ~100%. */
+/* cpu_burner.c - busy-loop demo to drive one CPU core to ~100%. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
