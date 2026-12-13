@@ -226,9 +226,16 @@ kill_check() {
   printf '%s' "$comm"
 }
 
+# kill_same PID START: the PID still belongs to the process the user was asked about.
+kill_same() {
+  [ "$(proc_start_time "$1")" = "$2" ] || die "pid $1 changed (another process now). Nothing was done."
+}
+
 cmd_kill() {
   local pid="${1:-}" comm answer
   comm=$(kill_check "$pid") || exit 1
+  local start
+  start=$(proc_start_time "$pid")
 
   printf 'Send SIGTERM to %s (%s)? [y/N] ' "$pid" "$comm"
   read -r answer || answer=n
@@ -236,6 +243,7 @@ cmd_kill() {
     y|Y|yes|YES) ;;
     *) echo "cancelled"; kill_log "$pid" "$comm" "cancelled by user"; return 1 ;;
   esac
+  kill_same "$pid" "$start"
   kill -TERM "$pid" 2>/dev/null || die "could not send SIGTERM to pid $pid"
 
   # SIGTERM lets the program save its data and exit by itself: give it 5 seconds
@@ -256,6 +264,7 @@ cmd_kill() {
     y|Y|yes|YES) ;;
     *) echo "left running"; kill_log "$pid" "$comm" "SIGTERM ignored; SIGKILL declined"; return 1 ;;
   esac
+  kill_same "$pid" "$start"
   kill -KILL "$pid" 2>/dev/null || die "could not send SIGKILL to pid $pid"
   sleep 0.5
   if proc_alive "$pid"; then
@@ -295,18 +304,31 @@ cron_line() {
 # cron_strip: copy a crontab from stdin to stdout without our line, so install can be run again safely.
 cron_strip() { grep -v -- "$CRON_TAG" || true; }
 
+timer_unit() { printf '%s' "$HOME/.config/systemd/user/snitchd.timer"; }
+timer_enabled() { [ -e "$(timer_unit)" ] && systemctl --user is-enabled -q snitchd.timer 2>/dev/null; }
+# sampling_on: true when cron or the systemd timer is set up to take samples
+sampling_on() { timer_enabled || crontab -l 2>/dev/null | grep -q -- "$CRON_TAG"; }
+
 cmd_install() {
-  command -v crontab >/dev/null 2>&1 || die "crontab not found. Install cron, or use the systemd timer in systemd/."
   state_init
+  # systemd users: keep the timer, never add a second (cron) sampler beside it
+  if timer_enabled; then
+    sed -i "s/^OnUnitActiveSec=.*/OnUnitActiveSec=${SAMPLE_INTERVAL_MIN}min/" "$(timer_unit)" || die "could not update the systemd timer"
+    systemctl --user daemon-reload || die "could not reload systemd"
+    systemctl --user restart snitchd.timer || die "could not restart the systemd timer"
+    echo "snitchd samples every $SAMPLE_INTERVAL_MIN minutes (systemd timer). Logs: $STATE_DIR"
+    return 0
+  fi
+  command -v crontab >/dev/null 2>&1 || die "crontab not found. Install cron, or use the systemd timer in systemd/."
   { crontab -l 2>/dev/null | cron_strip; cron_line; } | crontab - || die "could not write the crontab"
   echo "installed: snitchd samples every $SAMPLE_INTERVAL_MIN minutes (cron). Logs: $STATE_DIR"
 }
 
 cmd_uninstall() {
-  if [ -e "$HOME/.config/systemd/user/snitchd.timer" ]; then
+  if [ -e "$(timer_unit)" ]; then
     systemctl --user disable --now snitchd.timer && echo "switched off the snitchd systemd timer"
   fi
-  command -v crontab >/dev/null 2>&1 || die "crontab not found"
+  command -v crontab >/dev/null 2>&1 || { echo "no crontab here (your logs in $STATE_DIR are kept)"; return 0; }
   crontab -l 2>/dev/null | cron_strip | crontab - || die "could not write the crontab"
   echo "removed the snitchd cron job (your logs in $STATE_DIR are kept)"
 }
@@ -323,7 +345,7 @@ cmd_config() {
       value=$(cat)
       config_set "$key" "$value" || die "config: refused. Unknown setting or bad value for '$key'"
       # a new interval needs a new cron line, but only if sampling is switched on
-      if [ "$key" = SAMPLE_INTERVAL_MIN ] && crontab -l 2>/dev/null | grep -q -- "$CRON_TAG"; then
+      if [ "$key" = SAMPLE_INTERVAL_MIN ] && sampling_on; then
         load_config
         cmd_install >/dev/null
       fi

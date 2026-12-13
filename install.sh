@@ -53,9 +53,13 @@ else
 fi
 chmod 600 "$CONF"
 
-# 5. the cron job (runs "snitchd sample" every few minutes)
-if command -v crontab >/dev/null 2>&1; then
-  "$BIN_DIR/snitchd" install || fail "could not add the cron job"
+# 5. sampling: a cron job, unless you already use the systemd timer
+if command -v crontab >/dev/null 2>&1 || [ -e "$HOME/.config/systemd/user/snitchd.timer" ]; then
+  "$BIN_DIR/snitchd" install || fail "could not switch sampling on"
+fi
+# a running bot still has the old code loaded
+if [ -e "$HOME/.config/systemd/user/snitchd-bot.service" ]; then
+  systemctl --user try-restart snitchd-bot 2>/dev/null || say "warning: restart the bot: systemctl --user restart snitchd-bot"
 fi
 
 case ":$PATH:" in

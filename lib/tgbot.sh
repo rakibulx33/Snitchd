@@ -16,20 +16,11 @@ bot_help() {
 HELP
 }
 
-# bot_start_time PID: when the process started (field 22 of stat). A reused PID has another start time.
-bot_start_time() {
-  local line
-  local -a f
-  { line=$(<"$PROC/$1/stat"); } 2>/dev/null || return 1
-  read -r -a f <<< "${line##*) }"
-  printf '%s' "${f[19]:-}"
-}
-
 # bot_ask PID STAGE: remember what is waiting for a confirm, and print the new random code.
 bot_ask() {
   local code
   code=$(printf '%06d' $(( $(od -An -N4 -tu4 /dev/urandom) % 1000000 )))
-  printf '%s %s %s %s %s\n' "$code" "$1" "$(bot_start_time "$1")" $(( $(date +%s) + BOT_MAX_AGE )) "$2" \
+  printf '%s %s %s %s %s\n' "$code" "$1" "$(proc_start_time "$1")" $(( $(date +%s) + BOT_MAX_AGE )) "$2" \
     > "$STATE_DIR/bot_pending"
   printf '%s' "$code"
 }
@@ -50,7 +41,7 @@ bot_confirm() {
     echo "wrong or expired code. Nothing was done."; return
   fi
   comm=$(kill_check "$pid" 2>&1) || { echo "$comm"; return; }
-  [ "$(bot_start_time "$pid")" = "$start" ] || { echo "pid $pid changed (another process now). Nothing was done."; return; }
+  [ "$(proc_start_time "$pid")" = "$start" ] || { echo "pid $pid changed (another process now). Nothing was done."; return; }
 
   kill "-$stage" "$pid" 2>/dev/null || { echo "could not send SIG$stage to $pid"; return; }
   for _ in 1 2 3 4 5 6 7 8 9 10; do
@@ -112,13 +103,14 @@ bot_poll_once() {
 import json, sys
 data = json.load(sys.stdin)
 if not data.get("ok"):
+    print("snitchd bot: Telegram rejected the request (check TELEGRAM_BOT_TOKEN):", data.get("description"), file=sys.stderr)
     sys.exit(1)
 for u in data["result"]:
     m = u.get("message") or {}
     c = m.get("chat") or {}
     text = "".join(ch if ch.isprintable() else " " for ch in str(m.get("text", "")))[:200]
     print(u["update_id"], c.get("id", ""), c.get("type", ""), m.get("date", 0), text, sep="\x1f")
-' 2>/dev/null) || return 1
+') || return 1
   while IFS=$'\x1f' read -r id chat type sent text; do
     [ -n "$id" ] || continue
     echo $((id + 1)) > "$STATE_DIR/bot_offset"   # saved before acting, so a command never runs twice
@@ -147,6 +139,7 @@ bot_install() {
   systemctl --user daemon-reload && systemctl --user enable snitchd-bot && systemctl --user restart snitchd-bot \
     || die "could not start the service"
   echo "Telegram control is on. Send /help to your bot."
+  echo "On a server, also run: loginctl enable-linger   (otherwise the bot stops when you log out)"
 }
 
 bot_uninstall() {

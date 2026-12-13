@@ -133,10 +133,11 @@ state_init() {
   chmod 700 "$STATE_DIR" 2>/dev/null || true
 }
 
-# A comma or a newline inside a value would break a CSV row, so replace them with a space.
+# A comma, newline or quote inside a value would break a CSV row, so replace them.
 csv_clean() {
   local s="$1"
   s=${s//,/ }
+  s=${s//\"/\'}
   s=${s//$'\n'/ }
   s=${s//$'\r'/ }
   printf '%s' "$s"
