@@ -57,6 +57,16 @@ has "expired: refused" "$(press pause)" "expired"; check "expired: not stopped" 
 rm -rf "$STATE_DIR/actions"; buttons "$q" Keep:keep >/dev/null; press keep >/dev/null
 ignored "$q" "$(proc_start_time "$q")"; check "keep: remembered" 0 $?
 
+# test-alert carries a button, so the round trip can be checked
+buttons_work() { return 0; }
+notify() { printf '%s\n%s\n' "$1" "${2:-}" > "$T/test_alert"; }
+rm -rf "$STATE_DIR/actions"; cmd_test_alert >/dev/null
+has "test alert: has a button" "$(cat "$T/test_alert")" '"text":"Test button"'
+has "test button: answers" "$(press ping)" "Buttons work"
+buttons_work() { return 1; }; cmd_test_alert >/dev/null
+has "test alert: says why no button" "$(cat "$T/test_alert")" "snitchd bot install"
+unset -f notify buttons_work; . "$ROOT/lib/notify.sh"; . "$ROOT/lib/buttons.sh"
+
 # cron gives no XDG_RUNTIME_DIR, without it "systemctl --user" cannot see the bot
 TELEGRAM_ENABLED=1
 check "buttons work from cron" 0 "$(unset XDG_RUNTIME_DIR; systemctl() { [ -n "${XDG_RUNTIME_DIR:-}" ]; }; buttons_work; echo $?)"

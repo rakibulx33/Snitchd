@@ -299,7 +299,16 @@ cmd_report() {
 }
 
 cmd_test_alert() {
-  if notify "snitchd · $(host_name) · $(date '+%H:%M')"$'\n'"TEST ALERT"$'\n'"If you can read this, snitchd notifications work."; then
+  local markup="" text
+  state_init
+  text="snitchd · $(host_name) · $(date '+%H:%M')"$'\n'"TEST ALERT"$'\n'"If you can read this, snitchd notifications work."
+  if buttons_work; then
+    markup=$(buttons 0 "Test button:ping")
+    text+=$'\n'"Press the button to check that Telegram control works."
+  elif notify_telegram_ready; then
+    text+=$'\n'"No button: the bot service is not running (snitchd bot install)."
+  fi
+  if notify "$text" "$markup"; then
     echo "test alert sent"
   else
     die "test alert failed. Check TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID and your internet (or msmtp for email)."

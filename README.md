@@ -140,7 +140,7 @@ After alerts work, turn on the bot service:
 snitchd bot install
 ```
 
-Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/report`, `/settings`, `/set KEY VALUE`, `/sampling on|off`, and `/kill PID` followed by `/confirm CODE`. Alert buttons work once and expire after one hour.
+Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/report`, `/settings`, `/set KEY VALUE`, `/sampling on|off`, and `/kill PID` followed by `/confirm CODE`. Alert buttons work once and expire after one hour. Only leftover and zombie alerts carry buttons; `snitchd test-alert` sends a test button while the bot runs.
 
 On a server, also run `loginctl enable-linger`, otherwise the bot stops when you log out. Without the bot and without a heartbeat URL, you only notice that sampling stopped when you look.
 

@@ -52,6 +52,7 @@ bot_callback() {
   rm -f "$file"
   [ "$(date +%s)" -le "$expiry" ] || { bot_reply "That button has expired."; return; }
   [ "$action" != no ] || { bot_reply "Nothing was done."; return; }
+  [ "$action" != ping ] || { bot_reply "Buttons work."; return; }
   [ "$(proc_start_time "$pid")" = "$start" ] || { bot_reply "pid $pid is gone or changed. Nothing was done."; return; }
   case "$action" in
     pause)
