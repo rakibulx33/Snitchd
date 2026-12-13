@@ -6,7 +6,7 @@ PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 # shellcheck source=lib/common.sh
 . "$ROOT/lib/common.sh"
-for m in mem proc cpu rules notify report dash tgbot; do
+for m in mem proc cpu rules notify report dash dash_view tgbot; do
   # shellcheck disable=SC1090
   [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
 done
