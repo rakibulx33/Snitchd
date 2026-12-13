@@ -9,9 +9,10 @@ set -uo pipefail
 #   SAMPLE_ZOMBIES        output of proc_zombies (rows: pid ppid comm parent_comm)
 #   SAMPLE_CPU_PCT        CPU usage of this sample
 #   SAMPLE_PREV_CPU_PCT   CPU usage of the previous sample (empty when there is none)
+#   SAMPLE_LEFTOVER       output of leftover_list (rows: pid start ticks rss_kb comm)
 #   SAMPLE_DISK           output of disk_list (rows: used_pct avail_kb mount, fullest first)
 : "${SAMPLE_MEM:=}" "${SAMPLE_TOP_MEM:=}" "${SAMPLE_TOP_CPU:=}" "${SAMPLE_ZOMBIES:=}"
-: "${SAMPLE_CPU_PCT:=}" "${SAMPLE_PREV_CPU_PCT:=}" "${SAMPLE_DISK:=}"
+: "${SAMPLE_CPU_PCT:=}" "${SAMPLE_PREV_CPU_PCT:=}" "${SAMPLE_DISK:=}" "${SAMPLE_LEFTOVER:=}"
 
 RULE_NOTIFIED=0   # set by rule_notify: 1 when the message was sent
 
@@ -33,7 +34,7 @@ rule_cooldown_ok() {
 rule_notify() {
   RULE_NOTIFIED=0
   rule_cooldown_ok "$1" || return 0
-  if notify "$2"; then
+  if notify "$2" "${3:-}"; then
     RULE_NOTIFIED=1
     mkdir -p "$STATE_DIR/cooldown"
     : > "$STATE_DIR/cooldown/$1"
@@ -108,6 +109,7 @@ rules_check() {
   fi
 
   rules_zombies
+  rules_leftover
   return 0
 }
 
@@ -120,7 +122,7 @@ rules_zombies() {
 
   while IFS=$'\t' read -r zpid zppid zcomm zpcomm; do
     [ -n "$zpid" ] || continue
-    if printf '%s\n' "$prev" | grep -qx -- "$zpid"; then
+    if printf '%s\n' "$prev" | grep -qx -- "$zpid" && ! ignored "$zpid" "$(proc_start_time "$zpid")"; then
       found+=("pid $zpid ($zcomm)")
       parents+=("pid $zppid ($zpcomm)")
       ppids+=("$zppid")
@@ -133,7 +135,7 @@ rules_zombies() {
 
   [ "${#found[@]}" -gt 0 ] || return 0
 
-  local msg row zdetail
+  local msg row zdetail markup="" zfirst=${rows[0]%%$'\t'*}
   msg="$(alert_head)"$'\n'"ZOMBIE SPOTTED"$'\n'"${found[0]} has stayed dead for two samples in a row."
   [ "${#found[@]}" -gt 1 ] && msg+=$'\n'"(${#found[@]} zombies in total, first one shown)"
   if [ "${ppids[0]}" -gt 1 ] 2>/dev/null; then
@@ -141,10 +143,42 @@ rules_zombies() {
   else
     msg+=$'\n'"Its parent is init, which should clean it up soon."
   fi
-  rule_notify zombie "$msg"
+  # a zombie cannot be paused: only ending its parent removes it
+  if [ "${ppids[0]}" -gt 1 ] 2>/dev/null && buttons_work; then
+    markup=$(buttons "${ppids[0]}" "End parent:kill" "Ignore:keep:$zfirst")
+  fi
+  rule_notify zombie "$msg" "$markup"
   for row in "${rows[@]}"; do
     IFS=$'\t' read -r zpid zcomm zdetail <<< "$row"
     rule_log zombie low "$zpid" "$zcomm" "$zdetail"
     RULE_NOTIFIED=0   # one message was sent, so only the first row counts as a sent alert
   done
+}
+
+# leftover (low): a program left behind by a closed terminal that still uses CPU or memory,
+# seen two samples in a row. Nothing is done to it: you are asked.
+rules_leftover() {
+  local seen="$STATE_DIR/seen_leftover" prev="" now clk pid start ticks rss comm old cpu new="" best="" best_rss=0 msg markup=""
+  now=$(date +%s)
+  clk=${SNITCHD_CLK_TCK:-$(getconf CLK_TCK 2>/dev/null || echo 100)}
+  if file_fresh "$seen"; then prev=$(<"$seen"); fi
+  while IFS=$'\t' read -r pid start ticks rss comm; do
+    [ -n "$pid" ] || continue
+    new+="$pid $start $ticks $now"$'\n'
+    old=$(awk -v p="$pid" -v s="$start" '$1 == p && $2 == s { print $3, $4; exit }' <<< "$prev")
+    if [ -z "$old" ] || ignored "$pid" "$start"; then continue; fi
+    cpu=$(((ticks - ${old% *}) * 100 / (clk * (now - ${old#* } > 0 ? now - ${old#* } : 1))))
+    if [ "$cpu" -gt "${LEFTOVER_CPU_PCT%.*}" ] || [ "$rss" -gt $((LEFTOVER_RSS_MB * 1024)) ]; then
+      [ "$rss" -lt "$best_rss" ] || { best_rss=$rss; best="$pid $cpu $comm"; }
+    fi
+  done <<< "$SAMPLE_LEFTOVER"
+  printf '%s' "$new" > "$seen"
+  [ -n "$best" ] || return 0
+
+  read -r pid cpu comm <<< "$best"
+  msg="$(alert_head)"$'\n'"LEFTOVER PROCESS"$'\n'"$comm (pid $pid) was left behind by a closed terminal and still uses ${cpu}% CPU and $(mib "$best_rss")."
+  if buttons_work; then markup=$(buttons "$pid" Pause:pause Kill:kill Keep:keep)
+  else msg+=$'\n'"Fix: snitchd pause $pid   or   snitchd kill $pid"$'\n'"Buttons in Telegram: snitchd bot install"; fi
+  rule_notify leftover "$msg" "$markup"
+  rule_log leftover low "$pid" "$comm" "cpu ${cpu}% rss $((best_rss / 1024)) MiB"
 }

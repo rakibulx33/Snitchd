@@ -10,14 +10,15 @@ notify_email_ready() {
   [ "${EMAIL_ENABLED:-0}" = 1 ] && [ -n "${EMAIL_TO:-}" ]
 }
 
-# notify_telegram "text": succeeds only when Telegram answers HTTP 200.
+# notify_telegram "text" [reply_markup]: succeeds only when Telegram answers HTTP 200.
 # The bot token is sent to curl through its config input (-K -), not as a command-line argument,
 # because command-line arguments of a running program are visible to every user (ps, /proc/PID/cmdline).
 notify_telegram() {
   local code
   code=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TELEGRAM_BOT_TOKEN" \
     | curl -s -K - --max-time 10 -o /dev/null -w '%{http_code}' \
-        -d chat_id="$TELEGRAM_CHAT_ID" --data-urlencode text="${1:0:4000}" 2>/dev/null)
+        -d chat_id="$TELEGRAM_CHAT_ID" --data-urlencode text="${1:0:4000}" \
+        ${2:+--data-urlencode "reply_markup=$2"} 2>/dev/null)
   [ "$code" = 200 ]
 }
 
@@ -44,7 +45,7 @@ notify() {
   fi
   if notify_telegram_ready; then
     tried=$((tried + 1))
-    notify_telegram "$text" && sent=$((sent + 1))
+    notify_telegram "$text" "${2:-}" && sent=$((sent + 1))
   fi
   if notify_email_ready; then
     tried=$((tried + 1))

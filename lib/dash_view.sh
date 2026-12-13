@@ -10,6 +10,8 @@ DASH_SETTINGS=(
   "CPU_MAX_PCT|Alert limits|CPU above|%|5|Alert when the CPU stays above this for two samples."
   "DISK_USED_MAX_PCT|Alert limits|Disk above|%|1|Alert when a local disk is fuller than this."
   "PROC_RSS_MAX_MB|Alert limits|One process above|MiB|256|Alert when a single process uses more RAM than this."
+  "LEFTOVER_CPU_PCT|Alert limits|Leftover CPU above|%|1|A program left by a closed terminal is reported above this."
+  "LEFTOVER_RSS_MB|Alert limits|Leftover RAM above|MiB|50|...or when it holds more memory than this."
   "SAMPLE_INTERVAL_MIN|Timing|Check every|min|1|How often a sample is taken (1-59). Updates cron or the timer."
   "ALERT_COOLDOWN_MIN|Timing|Repeat an alert after|min|15|The same alert is not sent again before this."
   "DAILY_REPORT_HOUR|Timing|Daily report after|h|1|Hour of the day (0-23) for the summary."

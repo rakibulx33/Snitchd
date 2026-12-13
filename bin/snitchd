@@ -6,7 +6,7 @@ PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 # shellcheck source=lib/common.sh
 . "$ROOT/lib/common.sh"
-for m in mem proc cpu disk hold rules notify report dash dash_view tgbot; do
+for m in mem proc cpu disk hold buttons rules notify report dash dash_view tgbot; do
   # shellcheck disable=SC1090
   [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
 done
@@ -77,6 +77,7 @@ cmd_sample() {
     SAMPLE_TOP_CPU=$(<"$tmp/ctop")
     SAMPLE_ZOMBIES=$(<"$tmp/zombies")
     SAMPLE_DISK=$(disk_list)
+    SAMPLE_LEFTOVER=$(leftover_list)
     SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
     SAMPLE_PREV_CPU_PCT=$(prev_cpu_pct)   # read it before we add our own row
   }

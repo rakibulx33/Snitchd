@@ -27,6 +27,8 @@ config_defaults() {
     CPU_MAX_PCT=90
     PROC_RSS_MAX_MB=2048
     DISK_USED_MAX_PCT=90
+    LEFTOVER_CPU_PCT=5
+    LEFTOVER_RSS_MB=200
     ALERT_COOLDOWN_MIN=60
     DAILY_REPORT_HOUR=21
     TELEGRAM_ENABLED=1
@@ -41,7 +43,7 @@ config_defaults() {
 # Stop early with a clear message if a number in the config is not a number.
 config_validate() {
   local k v
-  for k in SAMPLE_INTERVAL_MIN PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR; do
+  for k in SAMPLE_INTERVAL_MIN PROC_RSS_MAX_MB LEFTOVER_CPU_PCT LEFTOVER_RSS_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR; do
     v="${!k}"
     [[ "$v" =~ ^[0-9]+$ ]] || die "config: $k must be a whole number (got '$v')"
     # bash reads 0900 as an octal number and fails, so store it as decimal (900)
@@ -78,7 +80,7 @@ file_fresh() {
 
 # ---------------------------------------------------------------- snitchd config get / set
 
-CONFIG_KEYS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN
+CONFIG_KEYS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT PROC_RSS_MAX_MB LEFTOVER_CPU_PCT LEFTOVER_RSS_MB ALERT_COOLDOWN_MIN
   DAILY_REPORT_HOUR TELEGRAM_ENABLED TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID EMAIL_ENABLED EMAIL_TO HEARTBEAT_URL"
 
 # config_check KEY VALUE: true only for a known key with a safe value.
@@ -90,7 +92,7 @@ config_check() {
     DAILY_REPORT_HOUR)   [[ "$v" =~ ^[0-9]{1,2}$ ]] && [ "$((10#$v))" -le 23 ] ;;
     MEM_AVAIL_MIN_PCT|SWAP_USED_MAX_PCT|CPU_MAX_PCT|DISK_USED_MAX_PCT)
       [[ "$v" =~ ^[0-9]{1,3}(\.[0-9]{1,2})?$ ]] && ! num_gt "$v" 100 ;;
-    PROC_RSS_MAX_MB|ALERT_COOLDOWN_MIN) [[ "$v" =~ ^[0-9]{1,7}$ ]] ;;
+    PROC_RSS_MAX_MB|ALERT_COOLDOWN_MIN|LEFTOVER_RSS_MB|LEFTOVER_CPU_PCT) [[ "$v" =~ ^[0-9]{1,7}$ ]] ;;
     TELEGRAM_ENABLED|EMAIL_ENABLED) [[ "$v" =~ ^[01]$ ]] ;;
     TELEGRAM_BOT_TOKEN) [[ "$v" =~ ^([0-9]+:[A-Za-z0-9_-]+)?$ ]] ;;
     TELEGRAM_CHAT_ID)   [[ "$v" =~ ^(-?[0-9]+)?$ ]] ;;

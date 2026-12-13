@@ -3,7 +3,7 @@
 # Message text is only compared and checked, never run as a command.
 set -uo pipefail
 
-BOT_SETTINGS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR"
+BOT_SETTINGS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT LEFTOVER_CPU_PCT LEFTOVER_RSS_MB PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR"
 BOT_MAX_AGE=60   # seconds: an older message or confirm code is ignored
 
 bot_help() {
@@ -94,7 +94,7 @@ bot_handle() {
 
 # bot_poll_once: wait up to 30 s for messages and answer them.
 bot_poll_once() {
-  local offset json rows id chat type sent text reply
+  local offset json rows id chat type sent press text reply markup
   offset=$(cat "$STATE_DIR/bot_offset" 2>/dev/null)
   # the token goes to curl through stdin, as in notify_telegram
   json=$(printf 'url = "https://api.telegram.org/bot%s/getUpdates"\n' "$TELEGRAM_BOT_TOKEN" \
@@ -106,17 +106,34 @@ data = json.load(sys.stdin)
 if not data.get("ok"):
     print("snitchd bot: Telegram rejected the request (check TELEGRAM_BOT_TOKEN):", data.get("description"), file=sys.stderr)
     sys.exit(1)
+def clean(v):
+    return "".join(ch for ch in str(v) if ch.isalnum() or ch in "-_")[:64]
 for u in data["result"]:
-    m = u.get("message") or {}
+    q = u.get("callback_query")
+    m = (q.get("message") if q else u.get("message")) or {}
     c = m.get("chat") or {}
-    text = "".join(ch if ch.isprintable() else " " for ch in str(m.get("text", "")))[:200]
-    print(u["update_id"], c.get("id", ""), c.get("type", ""), m.get("date", 0), text, sep="\x1f")
+    if q:
+        text = clean(q.get("data", ""))
+        kind = clean(q.get("id", ""))
+    else:
+        text = "".join(ch if ch.isprintable() else " " for ch in str(m.get("text", "")))[:200]
+        kind = ""
+    print(u["update_id"], c.get("id", ""), c.get("type", ""), m.get("date", 0), kind, text, sep="\x1f")
 ') || return 1
-  while IFS=$'\x1f' read -r id chat type sent text; do
+  while IFS=$'\x1f' read -r id chat type sent press text; do
     [ -n "$id" ] || continue
     echo $((id + 1)) > "$STATE_DIR/bot_offset"   # saved before acting, so a command never runs twice
-    reply=$(bot_handle "$chat" "$type" "$sent" "$text" < /dev/null)
-    [ -z "$reply" ] || notify_telegram "$reply"
+    markup=""
+    if [ -n "$press" ]; then
+      # tell Telegram the press arrived, so the button stops spinning
+      printf 'url = "https://api.telegram.org/bot%s/answerCallbackQuery"\n' "$TELEGRAM_BOT_TOKEN" \
+        | curl -s -K - --max-time 10 -o /dev/null -d callback_query_id="$press" 2>/dev/null
+      reply=$(bot_callback "$chat" "$type" "$text" < /dev/null)
+      case "$reply" in *$'\036'*) markup=${reply#*$'\036'} reply=${reply%%$'\036'*} ;; esac
+    else
+      reply=$(bot_handle "$chat" "$type" "$sent" "$text" < /dev/null)
+    fi
+    [ -z "$reply" ] || notify_telegram "$reply" "$markup"
   done <<< "$rows"
   return 0
 }
