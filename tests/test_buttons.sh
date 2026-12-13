@@ -57,6 +57,10 @@ has "expired: refused" "$(press pause)" "expired"; check "expired: not stopped" 
 rm -rf "$STATE_DIR/actions"; buttons "$q" Keep:keep >/dev/null; press keep >/dev/null
 ignored "$q" "$(proc_start_time "$q")"; check "keep: remembered" 0 $?
 
+# cron gives no XDG_RUNTIME_DIR, without it "systemctl --user" cannot see the bot
+TELEGRAM_ENABLED=1
+check "buttons work from cron" 0 "$(unset XDG_RUNTIME_DIR; systemctl() { [ -n "${XDG_RUNTIME_DIR:-}" ]; }; buttons_work; echo $?)"
+
 # zombie alert: End parent points at the parent, Ignore at the zombie
 rm -rf "$STATE_DIR/actions" "$STATE_DIR/cooldown"
 buttons_work() { return 0; }

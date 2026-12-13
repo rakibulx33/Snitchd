@@ -31,7 +31,10 @@ buttons() {
 }
 
 # buttons_work: only the bot service can receive a press
-buttons_work() { notify_telegram_ready && systemctl --user is-active -q snitchd-bot 2>/dev/null; }
+# cron gives no XDG_RUNTIME_DIR, and "systemctl --user" needs it
+buttons_work() {
+  notify_telegram_ready && XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} systemctl --user is-active -q snitchd-bot 2>/dev/null
+}
 
 # ignored PID START: the user pressed Keep or Ignore for this process
 ignored() { grep -qx -- "$1 $2" "$STATE_DIR/ignored" 2>/dev/null; }
