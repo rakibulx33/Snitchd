@@ -9,8 +9,9 @@ set -uo pipefail
 #   SAMPLE_ZOMBIES        output of proc_zombies (rows: pid ppid comm parent_comm)
 #   SAMPLE_CPU_PCT        CPU usage of this sample
 #   SAMPLE_PREV_CPU_PCT   CPU usage of the previous sample (empty when there is none)
+#   SAMPLE_DISK           output of disk_list (rows: used_pct avail_kb mount, fullest first)
 : "${SAMPLE_MEM:=}" "${SAMPLE_TOP_MEM:=}" "${SAMPLE_TOP_CPU:=}" "${SAMPLE_ZOMBIES:=}"
-: "${SAMPLE_CPU_PCT:=}" "${SAMPLE_PREV_CPU_PCT:=}"
+: "${SAMPLE_CPU_PCT:=}" "${SAMPLE_PREV_CPU_PCT:=}" "${SAMPLE_DISK:=}"
 
 RULE_NOTIFIED=0   # set by rule_notify: 1 when the message was sent
 
@@ -96,6 +97,14 @@ rules_check() {
   if [[ "$tkb" =~ ^[0-9]+$ ]] && [ "$tkb" -gt $((PROC_RSS_MAX_MB * 1024)) ]; then
     msg="$(alert_head)"$'\n'"RAM HOG"$'\n'"pid $tpid ($tcomm) uses $(mib "$tkb") (limit ${PROC_RSS_MAX_MB} MiB)."$'\n'"Fix: snitchd kill $tpid"
     rule_fire ram_hog medium "$tpid" "$tcomm" "rss $((tkb / 1024)) MiB above ${PROC_RSS_MAX_MB} MiB" "$msg"
+  fi
+
+  # disk_full (high): the fullest local disk is above the limit
+  local dpct davail dmount
+  IFS=$'\t' read -r dpct davail dmount <<< "${SAMPLE_DISK%%$'\n'*}"
+  if [ -n "$dpct" ] && num_gt "$dpct" "$DISK_USED_MAX_PCT"; then
+    msg="$(alert_head)"$'\n'"DISK ALMOST FULL"$'\n'"$dmount is ${dpct}% used (alert above ${DISK_USED_MAX_PCT}%), $(mib "$davail") free."
+    rule_fire disk_full high - "$dmount" "disk ${dpct}% above ${DISK_USED_MAX_PCT}%" "$msg"
   fi
 
   rules_zombies

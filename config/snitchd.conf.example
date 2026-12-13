@@ -7,6 +7,7 @@ MEM_AVAIL_MIN_PCT=10           # alert when available RAM drops below this perce
 SWAP_USED_MAX_PCT=50           # alert when swap used goes above this percent
 CPU_MAX_PCT=90                 # must be exceeded in 2 samples in a row
 PROC_RSS_MAX_MB=2048           # one process using more than this is a hog
+DISK_USED_MAX_PCT=90           # alert when a local disk is fuller than this percent
 ALERT_COOLDOWN_MIN=60          # the same alert at most once per hour
 DAILY_REPORT_HOUR=21           # send the daily summary after 9 PM (0 to 23)
 
@@ -19,3 +20,7 @@ TELEGRAM_CHAT_ID=""
 # Email (optional): install msmtp and configure it with a Gmail app password, then switch this on.
 EMAIL_ENABLED=0
 EMAIL_TO=""
+
+# Optional: a https address that is called after every sample (for example a healthchecks.io ping URL).
+# That service then warns you if this machine or snitchd stops. Keep it secret.
+HEARTBEAT_URL=""

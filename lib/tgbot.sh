@@ -3,7 +3,7 @@
 # Message text is only compared and checked, never run as a command.
 set -uo pipefail
 
-BOT_SETTINGS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR"
+BOT_SETTINGS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT PROC_RSS_MAX_MB ALERT_COOLDOWN_MIN DAILY_REPORT_HOUR"
 BOT_MAX_AGE=60   # seconds: an older message or confirm code is ignored
 
 bot_help() {
@@ -124,8 +124,16 @@ bot_run() {
   state_init
   exec 6> "$STATE_DIR/bot.lock"
   flock -n 6 || die "the bot is already running"
+  local warning
   while :; do
-    load_config   # picks up settings changed by the web app or the user
+    # pick up new settings; a broken file keeps the last good ones, with one warning
+    if (load_config) >/dev/null 2>&1; then load_config; rm -f "$STATE_DIR/bad_config"
+    elif [ ! -e "$STATE_DIR/bad_config" ]; then
+      : > "$STATE_DIR/bad_config"
+      notify_telegram "snitchd: the config file is broken. The last good settings are still used."
+    fi
+    warning=$(health_watch)
+    [ -z "$warning" ] || notify_telegram "$warning"
     if notify_telegram_ready; then bot_poll_once || sleep 5; else sleep 30; fi
   done
 }

@@ -6,7 +6,7 @@ PATH="/usr/local/bin:/usr/bin:/bin:$PATH"   # cron runs with a minimal PATH
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 # shellcheck source=lib/common.sh
 . "$ROOT/lib/common.sh"
-for m in mem proc cpu rules notify report dash dash_view tgbot; do
+for m in mem proc cpu disk rules notify report dash dash_view tgbot; do
   # shellcheck disable=SC1090
   [ -f "$ROOT/lib/$m.sh" ] && . "$ROOT/lib/$m.sh"
 done
@@ -18,7 +18,7 @@ usage() {
   cat <<USAGE
 usage: snitchd <command>
   status | dashboard | sample | top [--mem|--cpu] [N] | zombies | orphans
-  tree [PID] | kill PID | report [--dry-run] | test-alert | install | uninstall
+  tree [PID] | kill PID | report [--dry-run] | test-alert | install | uninstall | health
   config get | config set KEY (value on standard input) | bot [install|uninstall]
   --help | --version
 USAGE
@@ -75,6 +75,7 @@ cmd_sample() {
     SAMPLE_TOP_MEM=$(<"$tmp/mtop")
     SAMPLE_TOP_CPU=$(<"$tmp/ctop")
     SAMPLE_ZOMBIES=$(<"$tmp/zombies")
+    SAMPLE_DISK=$(disk_list)
     SAMPLE_CPU_PCT=$(kv_get cpu_pct "$usage"); SAMPLE_CPU_PCT=${SAMPLE_CPU_PCT:-0}
     SAMPLE_PREV_CPU_PCT=$(prev_cpu_pct)   # read it before we add our own row
   }
@@ -91,6 +92,7 @@ cmd_sample() {
 
   rules_check
   maybe_daily_report
+  heartbeat_ping
   local f
   for f in memory.csv cpu.csv procs.csv events.csv cron.log; do log_trim "$STATE_DIR/$f"; done
   return 0
@@ -128,6 +130,11 @@ cmd_status() {
     IFS=$'\t' read -r zpid zppid zcomm zpcomm <<< "$zrow"
     printf 'zombie    pid %s (%s) parent %s (%s) never called wait()\n' "$zpid" "$zcomm" "$zppid" "$zpcomm"
   fi
+  local dpct davail dmount
+  while IFS=$'\t' read -r dpct davail dmount; do
+    [ -z "$dpct" ] || printf 'disk      %s%% used  %s free  %s\n' "$dpct" "$(mib "$davail")" "$dmount"
+  done < <(disk_list | head -n 3)
+  ! health_stale || echo "WARNING   sampling is stale (snitchd health)"
   printf 'top ram   %s\n' "${top_ram:-none}"
   printf 'top cpu   %s\n' "${top_cpu:-none}"
 
@@ -361,7 +368,7 @@ main() {
   case "$cmd" in
     ""|-h|--help|help) usage; return 0 ;;
     -V|--version|version) echo "snitchd $VERSION"; return 0 ;;
-    status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall|config|bot) ;;
+    status|dashboard|sample|top|zombies|orphans|tree|kill|report|test-alert|install|uninstall|health|config|bot) ;;
     *) usage >&2; return 1 ;;
   esac
   shift
@@ -378,6 +385,7 @@ main() {
     test-alert) cmd_test_alert ;;
     install)    cmd_install ;;
     uninstall)  cmd_uninstall ;;
+    health)     cmd_health ;;
     config)     cmd_config "$@" ;;
     bot)
       case "${1:-}" in

@@ -21,7 +21,7 @@ done
 [ -z "$missing" ] || fail "missing tools:$missing (on Ubuntu: sudo apt install util-linux curl gawk findutils)"
 command -v crontab >/dev/null 2>&1 || say "warning: crontab not found. Install cron (sudo apt install cron) or use the systemd timer in systemd/."
 
-command -v python3 >/dev/null 2>&1 || say "warning: python3 not found. The web dashboard and Telegram control need it."
+command -v python3 >/dev/null 2>&1 || say "warning: python3 not found. Telegram control needs it."
 
 # 2. copy the program (never the .git folder or tests)
 mkdir -p "$DEST" "$BIN_DIR" || fail "cannot create $DEST or $BIN_DIR"
