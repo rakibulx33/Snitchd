@@ -28,6 +28,7 @@ snitchd="$DEST/bin/snitchd"
 if [ -e "$UNIT_DIR/snitchd-bot.service" ]; then
   bash "$snitchd" bot uninstall || fail "could not stop the Telegram bot service"
 fi
+bash "$snitchd" resume all >/dev/null 2>&1   # never leave a process frozen
 if command -v crontab >/dev/null 2>&1; then
   bash "$snitchd" uninstall || fail "could not remove the cron job; nothing else was removed"
 elif [ -e "$UNIT_DIR/snitchd.timer" ]; then

@@ -44,6 +44,7 @@ bot_confirm() {
   [ "$(proc_start_time "$pid")" = "$start" ] || { echo "pid $pid changed (another process now). Nothing was done."; return; }
 
   kill "-$stage" "$pid" 2>/dev/null || { echo "could not send SIG$stage to $pid"; return; }
+  hold_wake "$pid"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     proc_alive "$pid" || break
     sleep 0.5

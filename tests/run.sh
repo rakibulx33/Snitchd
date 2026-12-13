@@ -9,6 +9,10 @@ cd "$TESTS_DIR" || exit 1
 fail=0
 ran=0
 
+# safety net: a test that forgets its own stub must not reach the real crontab or systemd
+crontab() { return 1; }
+systemctl() { return 1; }
+export -f crontab systemctl
 for t in test_*.sh; do
   [ -e "$t" ] || continue
   ran=$((ran + 1))

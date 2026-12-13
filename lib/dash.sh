@@ -150,7 +150,7 @@ dash_signal() {
   if [ "$(proc_start_time "$pid")" != "$start" ] || ! kill "-$1" "$pid" 2>/dev/null; then
     D_MSG="pid $pid is gone or changed. Nothing was done."; D_WAIT=""; return 0
   fi
-  declare -F hold_forget >/dev/null && hold_forget "$pid"
+  hold_wake "$pid"
   kill_log "$pid" "$comm" "SIG$1 (dashboard)"
   D_MSG="SIG$1 sent to $pid ($comm)..."
   D_WAIT_SIG=$1
