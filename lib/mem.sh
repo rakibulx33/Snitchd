@@ -42,34 +42,26 @@ mem_summary() {
   ' "$meminfo" 2>/dev/null
 }
 
-# mem_top [N] -> prints N rows: pid<TAB>rss_kb<TAB>comm (largest first)
+# mem_top [N] -> prints N rows: pid<TAB>rss_kb<TAB>comm (largest first). One awk reads every status file.
 mem_top() {
   local n="${1:-5}"
   local proc_root="${SNITCHD_PROC:-${PROC:-/proc}}"
-  local d pid
 
   if [ "$n" -le 0 ] 2>/dev/null; then
     return 0
   fi
 
-  for d in "$proc_root"/[0-9]*; do
-    [ -d "$d" ] || continue
-    pid=${d##*/}
-    awk -v pid="$pid" '
-      /^Name:/ {
-        sub(/^Name:[ \t]*/, "")
-        gsub(/[[:cntrl:]]/, " ")
-        comm = $0
+  printf '%s\n' "$proc_root"/[0-9]* | LC_ALL=C awk '
+    {
+      pid = $0; sub(/.*\//, "", pid); file = $0 "/status"; comm = ""; has = 0
+      while ((getline line < file) > 0) {
+        if (line ~ /^Name:/) { sub(/^Name:[ \t]*/, "", line); comm = line }
+        else if (line ~ /^VmRSS:/) { split(line, a, " "); rss = a[2]; has = 1 }
       }
-      /^VmRSS:/ {
-        rss = $2 + 0
-        has_rss = 1
-      }
-      END {
-        if (has_rss) {
-          printf "%s\t%d\t%s\n", pid, rss, comm
-        }
-      }
-    ' "$d/status" 2>/dev/null || continue
-  done | LC_ALL=C sort -t$'\t' -k2,2nr -k1,1n | head -n "$n"
+      close(file)
+      if (!has) next
+      gsub(/[\001-\037\177]/, " ", comm); gsub(/\302[\200-\237]/, " ", comm)
+      printf "%s\t%d\t%s\n", pid, rss, comm
+    }
+  ' | LC_ALL=C sort -t$'\t' -k2,2nr -k1,1n | head -n "$n"
 }

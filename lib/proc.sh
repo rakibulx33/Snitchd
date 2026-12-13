@@ -4,52 +4,53 @@ set -uo pipefail
 
 PROC="${SNITCHD_PROC:-${PROC:-/proc}}"
 
-# Internal helper: read stat and status for one process directory.
-# Prints: pid<TAB>ppid<TAB>state<TAB>uid<TAB>tty_nr<TAB>nice<TAB>threads<TAB>rss_kb<TAB>comm
-proc_read_entry() {
-  local dir="$1"
-  local pid line comm rest uid rss_kb
-  local -a f
-
-  [ -d "$dir" ] || return 1
-  pid=${dir##*/}
-  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-
-  { line=$(<"$dir/stat"); } 2>/dev/null || return 1
-  [ -n "$line" ] || return 1
-  [[ "$line" == *"("*") "* ]] || return 1
-
-  comm=${line#*(}
-  comm=${comm%)*}
-  comm=${comm//[[:cntrl:]]/ }   # a process picks its own name: no tabs, newlines or escape codes
-  rest=${line##*) }
-  read -r -a f <<< "$rest"
-
-  # man 5 proc: field n is at index n - 3 (state=3->0, ppid=4->1, tty_nr=7->4, nice=19->16, threads=20->17)
-  [ -n "${f[0]:-}" ] && [ -n "${f[1]:-}" ] && [ -n "${f[4]:-}" ] || return 1
-  [ -n "${f[16]:-}" ] && [ -n "${f[17]:-}" ] || return 1
-
-  [ -r "$dir/status" ] || return 1
-  read -r uid rss_kb < <(awk '
-    /^Uid:/ && uid == "" { uid = $2 }
-    /^VmRSS:/ && rss == "" { rss = $2 }
-    END { printf "%s %s\n", (uid != "" ? uid : "-"), (rss != "" ? rss : "0") }
-  ' "$dir/status" 2>/dev/null) || return 1
-
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-    "$pid" "${f[1]}" "${f[0]}" "${uid:--}" "${f[4]}" "${f[16]}" "${f[17]}" "${rss_kb:-0}" "$comm"
+# proc_scan [DIR...] -> one row per process (default: every process), read by a single awk:
+# pid ppid state uid tty_nr nice threads rss_kb ticks start comm   (tab separated, no empty field)
+# A process that vanishes while we read it is skipped quietly.
+# shellcheck disable=SC2120  # most callers want every process and pass nothing
+proc_scan() {
+  local proc_root="${SNITCHD_PROC:-${PROC:-/proc}}"
+  [ "$#" -gt 0 ] || set -- "$proc_root"/[0-9]*
+  # C locale: process names are raw bytes. A process picks its own name, so control characters
+  # (also the two-byte UTF-8 ones, C1) become spaces.
+  printf '%s\n' "$@" | LC_ALL=C awk '
+    {
+      dir = $0; pid = dir; sub(/.*\//, "", pid)
+      if (pid !~ /^[0-9]+$/) next
+      file = dir "/stat"; stat = ""; n = 0
+      while ((r = (getline line < file)) > 0) stat = stat (n++ ? " " : "") line
+      close(file)
+      if (r < 0 || !match(stat, /.*\)/)) next
+      last = RLENGTH; first = index(stat, "(")
+      if (!first) next
+      comm = substr(stat, first + 1, last - first - 1)
+      nf = split(substr(stat, last + 2), s, " ")
+      if (nf < 18) next
+      file = dir "/status"; uid = "-"; rss = 0
+      while ((r = (getline line < file)) > 0) {
+        if (line ~ /^Uid:/) { split(line, a, " "); uid = a[2] }
+        else if (line ~ /^VmRSS:/) { split(line, a, " "); rss = a[2] }
+      }
+      close(file)
+      if (r < 0) next
+      gsub(/[\001-\037\177]/, " ", comm); gsub(/\302[\200-\237]/, " ", comm)
+      printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%s\t%s\n", pid, s[2], s[1], uid, s[5], s[17], s[18], rss, s[12] + s[13], (nf >= 20 ? s[20] : 0), comm
+    }
+  '
 }
 
 # proc_list -> prints one row per process: pid<TAB>ppid<TAB>state<TAB>uid<TAB>tty_nr<TAB>comm
 proc_list() {
-  local proc_root="${SNITCHD_PROC:-${PROC:-/proc}}"
-  local d row pid ppid state uid tty_nr nice threads rss_kb comm
+  proc_scan | awk -F'\t' -v OFS='\t' '{ print $1, $2, $3, $4, $5, $11 }' | sort -t$'\t' -k1,1n
+}
 
-  for d in "$proc_root"/[0-9]*; do
-    row=$(proc_read_entry "$d") || continue
-    IFS=$'\t' read -r pid ppid state uid tty_nr nice threads rss_kb comm <<< "$row"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$pid" "$ppid" "$state" "$uid" "$tty_nr" "$comm"
-  done | sort -t$'\t' -k1,1n
+# proc_start_time PID: when the process started. A reused PID has another start time.
+proc_start_time() {
+  local row start
+  row=$(proc_scan "${SNITCHD_PROC:-${PROC:-/proc}}/$1")
+  [ -n "$row" ] || return 1
+  IFS=$'\t' read -r _ _ _ _ _ _ _ _ _ start _ <<< "$row"
+  printf '%s' "$start"
 }
 
 # proc_state_counts -> prints total=, R=, S=, D=, T=, Z=, I=
@@ -169,11 +170,12 @@ proc_tree() {
 proc_info() {
   local target_pid="${1:-}"
   local proc_root="${SNITCHD_PROC:-${PROC:-/proc}}"
-  local row pid ppid state uid tty_nr nice threads rss_kb comm
+  local row pid ppid state uid nice threads rss_kb comm
 
   [ -n "$target_pid" ] || return 1
-  row=$(proc_read_entry "$proc_root/$target_pid") || return 1
-  IFS=$'\t' read -r pid ppid state uid tty_nr nice threads rss_kb comm <<< "$row"
+  row=$(proc_scan "$proc_root/$target_pid")
+  [ -n "$row" ] || return 1
+  IFS=$'\t' read -r pid ppid state uid _ nice threads rss_kb _ _ comm <<< "$row"
 
   printf 'pid=%s\nppid=%s\nstate=%s\ncomm=%s\nuid=%s\nrss_kb=%s\nnice=%s\nthreads=%s\n' \
     "$pid" "$ppid" "$state" "$comm" "$uid" "$rss_kb" "$nice" "$threads"
