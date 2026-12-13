@@ -2,7 +2,7 @@
 
 ```
 /proc  ->  collectors (mem.sh, proc.sh, cpu.sh)  ->  bin/snitchd  ->  CSV history, alerts, daily report
-                                                  \->  dashboards (dash.sh, web.py, web.html), Telegram bot
+                                                  \->  terminal dashboard (dash.sh, dash_view.sh), Telegram bot
 ```
 
 | Path | Role |
@@ -11,8 +11,10 @@
 | `lib/common.sh` | Config, paths, CSV logging and trimming, helpers |
 | `lib/mem.sh`, `lib/proc.sh`, `lib/cpu.sh` | Collectors |
 | `lib/rules.sh`, `lib/notify.sh`, `lib/report.sh` | Alert rules, Telegram and email, daily report |
-| `lib/dash.sh` | Terminal dashboard and data snapshot for the web dashboard |
-| `lib/web.py`, `lib/web.html` | Local web dashboard (Python 3 standard library only) |
+| `lib/dash.sh`, `lib/dash_view.sh` | Terminal dashboard: data and keys, drawing |
+| `lib/disk.sh` | Disk space, watchdog health, heartbeat |
+| `lib/hold.sh` | Pause and resume |
+| `lib/buttons.sh` | Telegram action buttons, leftover-process list |
 | `lib/tgbot.sh` | Telegram control |
 | `c/` | Demo programs that create a zombie, an orphan and CPU load |
 | `tests/` | Test suites and fake `/proc` trees in `tests/fixtures/` |
@@ -68,5 +70,6 @@ Sizes are in kB, percentages have one decimal.
 - The config file holds the Telegram token. `snitchd` refuses to start if other users can read it, and
   `config set` accepts only known keys with safe values because the file is sourced by the shell.
 - The token is passed to `curl` on standard input, never as a command-line argument.
-- The web dashboard listens on `127.0.0.1` only, needs a random per-run key and checks the `Host` header.
+- A Telegram button carries only a random one-time token; process start times are rechecked before every signal.
+- The heartbeat URL is secret and, like the token, is never a command-line argument.
 - The Telegram bot answers only the configured private chat; `kill` needs a one-time confirm code.

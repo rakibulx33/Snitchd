@@ -7,45 +7,39 @@ A lightweight Linux process and resource watchdog written in Bash. `snitchd` rea
 - **Memory monitoring (`lib/mem.sh`)**: tracks real available memory (`MemAvailable` with `MemFree + Buffers + Cached` fallback for older kernels), swap usage, and top memory-consuming processes (`VmRSS`).
 - **Process monitoring (`lib/proc.sh`)**: lists processes safely (handling spaces and `)` in command names), counts process states, builds process trees, and detects **zombies** and **orphans**.
 - **CPU monitoring (`lib/cpu.sh`)**: measures two-sample CPU utilization, load averages, context-switch rates, and per-process CPU usage.
-- **Rules, alerts & daily report (`bin/snitchd`, `lib/rules.sh`, `lib/notify.sh`, `lib/report.sh`)**: runs on a cron/systemd schedule with `flock` mutual exclusion, logs CSV history, enforces per-rule alert cool-downs, supports safe `snitchd kill PID` confirmation, and sends a daily summary.
-- **Live dashboard (`lib/dash.sh`, `lib/web.py`, `lib/web.html`)**: local web dashboard (`snitchd dashboard`) on `127.0.0.1` with Live metrics, CSV History charts, Zombie/Orphan/Tree/Kill process management, Settings, and Control tabs; plus a flicker-free 6-tab terminal dashboard (`snitchd dashboard --terminal`) with color-coded bars and `q` / `Ctrl+C` terminal cleanup.
+- **Alerts and daily report**: runs from cron or a systemd timer, keeps CSV history, warns about low memory, swap, high CPU, a full disk, RAM hogs, zombies and leftover processes, each with a cool-down, and sends a daily summary.
+- **Watches itself**: `snitchd health`, a warning in the dashboard, a Telegram warning from the bot when samples stop, and an optional heartbeat URL for an outside service.
+- **Pause instead of kill**: `snitchd pause PID` stops a process from using the CPU (it keeps its memory); `snitchd resume PID` continues it. Nothing is ever paused or killed automatically.
+- **Telegram buttons**: a leftover-process alert offers Pause / Kill / Keep, a zombie alert offers End parent / Ignore (needs `snitchd bot install`).
+- **Terminal dashboard**: everything above on one screen, driven by the arrow keys.
 
-## Screenshots
+## Terminal dashboard
 
-Taken with demo processes (`zombie_maker`, `cpu_burner`, `sleep`, `python3`) on a real machine.
+```bash
+snitchd dashboard
+```
 
-### Web dashboard (`snitchd dashboard`)
+Screens: **Processes**, **Alerts**, **Settings**, **Report**, **Actions**, **Help**.
 
-**Live**: memory, swap, CPU, process states and top consumers
+| Key | What it does |
+| --- | --- |
+| `←` `→` (or Tab, `1`-`5`, `?`) | change screen |
+| `↑` `↓`, PgUp, PgDn | choose a line |
+| Enter | process details / change a setting / run an action |
+| `k` | kill (asks first; `SIGKILL` only if `SIGTERM` was ignored and you agree) |
+| `h` | pause or resume |
+| `s` / `f` / `/` | sort / filter (all, mine, zombies, orphans, paused) / search |
+| `p` | freeze the screen |
+| `q`, Esc | back; `q` on Processes quits |
 
-![Live tab](docs/screenshots/web-live.png)
-
-**History**: charts and alert events from the CSV logs
-
-![History tab](docs/screenshots/web-history.png)
-
-**Processes**: zombies, orphans, process list and safe kill
-
-![Processes tab](docs/screenshots/web-processes.png)
-
-**Settings**
-
-![Settings tab](docs/screenshots/web-settings.png)
-
-**Control**: turn sampling on or off, test alert, daily report
-
-![Control tab](docs/screenshots/web-control.png)
-
-### Terminal dashboard (`snitchd dashboard --terminal`)
-
-![Terminal dashboard](docs/screenshots/terminal.png)
+Every setting can be changed on the Settings screen: Enter opens a number, `←` `→` change it (or type it), Enter saves, Esc cancels; Space switches on/off; `r` restores the default. Secrets are typed hidden and never shown. The Actions screen switches sampling and Telegram control on or off, takes a sample, sends a test alert or the report, resumes paused processes and checks the watchdog.
 
 ## Requirements
 
 On Ubuntu / Debian:
 
 ```bash
-sudo apt install git curl make gcc cron util-linux gawk findutils shellcheck python3
+sudo apt install git curl make gcc cron util-linux gawk findutils shellcheck python3   # python3: only for Telegram control and setup
 ```
 
 Optional for email alerts:
@@ -109,6 +103,9 @@ MEM_AVAIL_MIN_PCT=10           # alert when available RAM drops below this perce
 SWAP_USED_MAX_PCT=50           # alert when swap used goes above this percent
 CPU_MAX_PCT=90                 # must be exceeded in 2 samples in a row
 PROC_RSS_MAX_MB=2048           # one process using more than this is a hog
+DISK_USED_MAX_PCT=90           # alert when a local disk is fuller than this
+LEFTOVER_CPU_PCT=5             # report a program left by a closed terminal above this CPU percent
+LEFTOVER_RSS_MB=200            # ...or above this much memory (MiB)
 ALERT_COOLDOWN_MIN=60          # same alert at most once per hour
 DAILY_REPORT_HOUR=21           # send the daily summary after 9 PM (0 to 23)
 TELEGRAM_ENABLED=1
@@ -116,6 +113,7 @@ TELEGRAM_BOT_TOKEN=""
 TELEGRAM_CHAT_ID=""
 EMAIL_ENABLED=0
 EMAIL_TO=""
+HEARTBEAT_URL=""               # optional https address pinged after each sample
 ```
 
 ### Setting up Telegram alerts
@@ -142,21 +140,24 @@ After alerts work, turn on the bot service:
 snitchd bot install
 ```
 
-Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/report`, `/settings`, `/set KEY VALUE`, `/sampling on|off`, and `/kill PID` followed by `/confirm CODE`.
+Then send `/help` to your bot. It understands `/status`, `/top`, `/zombies`, `/report`, `/settings`, `/set KEY VALUE`, `/sampling on|off`, and `/kill PID` followed by `/confirm CODE`. Alert buttons work once and expire after one hour.
+
+On a server, also run `loginctl enable-linger`, otherwise the bot stops when you log out. Without the bot and without a heartbeat URL, you only notice that sampling stopped when you look.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
 | `snitchd status` | One-screen summary of memory, swap, CPU, processes, and recent alerts |
-| `snitchd dashboard` | Start the local web dashboard on `127.0.0.1` with a random per-run key and open it in the browser |
-| `snitchd dashboard --terminal` | Live 6-tab terminal dashboard (keys `1`–`6` switch tabs, `q` or `Ctrl+C` quits) |
+| `snitchd dashboard` | The terminal dashboard (see above) |
 | `snitchd sample` | Run one locked collection, CSV logging, rule check, and daily report check |
 | `snitchd top [--mem\|--cpu] [N]` | Show top `N` (default 5) processes by RAM or CPU |
 | `snitchd zombies` | List zombie processes (`Z` state) with their parent PID and name |
 | `snitchd orphans` | List likely orphan processes (controlling terminal + parent PID 1 / `systemd`) |
 | `snitchd tree [PID]` | Show indented process tree (all processes or subtree of `PID`) |
 | `snitchd kill PID` | Safe termination (`SIGTERM` first, then optional `SIGKILL`; refuses PID 1 and zombies) |
+| `snitchd pause PID` / `resume PID\|all` / `held` | Pause a process, let it run again, list paused ones |
+| `snitchd health` | Fails when no sample was taken for three intervals |
 | `snitchd report [--dry-run]` | Build and send (or print with `--dry-run`) today's summary report |
 | `snitchd test-alert` | Send a test notification to check Telegram/email configuration |
 | `snitchd install` | Add the `snitchd sample` cron job |
@@ -175,6 +176,8 @@ All runtime data is written under `~/.local/state/snitchd/`:
 - `procs.csv` — timestamp, process totals and state counts
 - `events.csv` — timestamp, fired rule, severity, PID, command, detail, notified (`0`/`1`)
 - `cooldown/<rule>` — marker files tracking when each rule last alerted
+- `held` — processes paused by snitchd
+- `seen_leftover` — leftover candidates from the previous sample
 - `seen_zombies` — zombie PIDs from the previous sample (alerts trigger when seen twice in a row)
 - `last_report` — `YYYY-MM-DD` date of the last sent daily report
 
