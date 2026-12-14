@@ -18,7 +18,7 @@ dash_init() {
   D_DISP_CPU=0 D_DISP_RAM=0 D_DISP_SWAP=0
   D_TGT_CPU=0 D_TGT_RAM=0 D_TGT_SWAP=0
   D_ANIM_TICK=0 D_TRANS=0 D_ANIMATING=0
-  D_MSG="" D_ASK="" D_ASK_TEXT="" D_WAIT="" D_WAIT_UNTIL=0 D_WAIT_SIG="" D_SENT=0 D_FRAME=""
+  D_MSG="" D_ASK="" D_ASK_TEXT="" D_TARGET="" D_WAIT="" D_WAIT_UNTIL=0 D_WAIT_SIG="" D_TOPMEM="" D_REPORT="" D_FRAME=""
   D_SCAN="" D_PREV="" D_UP="" D_PREV_UP="" D_CPU_STAT="" D_CPU=0 D_TICK=0
   D_ROWS=() D_MEM_ROWS=() D_CPU_ROWS=() D_HITS=()
   D_ZOMBIES="" D_TOTAL=0 D_COUNTS="0 0 0 0 0 0 0" D_MEM="" D_BUF_CACHE_KB=0
@@ -147,6 +147,8 @@ dash_collect() {
   fi
   D_TICK=$((D_TICK + 1))
   dash_view
+  [ "$D_VIEW" != details ] || dash_detail
+  D_REPORT=""
   dash_alert
   dash_set_targets
   dash_push_spark D_SPARK_CPU "$((D_TGT_CPU / 10))"
@@ -213,7 +215,11 @@ dash_anim_step() {
 }
 
 # dash_alert: the warning line, worked out once per refresh (not on every redraw)
-dash_alert() { D_ALERT=$(dash_alert_line "$D_MEM" "" "$D_CPU" "${D_ZOMBIES%$'\n'}"); }
+dash_alert() { D_ALERT=$(dash_alert_line "$D_MEM" "$D_TOPMEM" "$D_CPU" "${D_ZOMBIES%$'\n'}" "$D_DISK"); }
+
+# the two-pane and grid layouts need this much room; every place that draws or moves asks here
+dash_wide() { [ "$D_W" -ge 112 ] && [ "$D_H" -ge 24 ]; }
+dash_grid() { [ "$D_PROC_MODE" = grid ] && dash_wide; }
 
 # dash_view: filter and sort the last scan (no new read), and keep the selection on the same PID.
 # D_ROWS: pid uid cpu_pct mem_pct state rss_kb ppid threads nice comm
@@ -229,6 +235,9 @@ dash_view() {
       { n++; row[n] = $0; name[$1] = $11; st = $3; if (st == "t") st = "T"; cnt[st]++ }
       END {
         dt = now - then; q = tolower(ENVIRON["q"])
+        # the banner looks at every process, whatever the filter hides
+        for (i = 1; i <= n; i++) { split(row[i], f, "\t"); if (f[8] + 0 > big) { big = f[8] + 0; bpid = f[1]; bcomm = f[11] } }
+        if (big) printf "M\t%s\t%d\t%s\n", bpid, big, bcomm
         for (i = 1; i <= n; i++) {
           split(row[i], f, "\t")
           if (f[3] == "Z") printf "Z\t%s\t%s\t%s\t%s\n", f[1], f[2], f[11], (f[2] in name ? name[f[2]] : "unknown")
@@ -244,9 +253,10 @@ dash_view() {
         printf "C\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", n, cnt["R"] + 0, cnt["S"] + 0, cnt["D"] + 0, cnt["T"] + 0, cnt["Z"] + 0, cnt["I"] + 0
       }'
   )
-  D_ZOMBIES="" D_TOTAL=0 D_COUNTS="0 0 0 0 0 0 0"
+  D_ZOMBIES="" D_TOPMEM="" D_TOTAL=0 D_COUNTS="0 0 0 0 0 0 0"
   while IFS= read -r line; do
     case "$line" in
+      M$'\t'*) D_TOPMEM=${line#M?} ;;
       Z$'\t'*) D_ZOMBIES+="${line#Z?}"$'\n' ;;
       C$'\t'*)
         D_COUNTS=${line#C$'\t'}
@@ -256,8 +266,8 @@ dash_view() {
   done <<< "$out"
   case "$D_SORT" in mem) key=-k7,7nr ;; pid) key=-k2,2n ;; name) key=-k11,11f ;; *) key=-k4,4nr ;; esac
   mapfile -t D_ROWS < <(printf '%s\n' "$out" | LC_ALL=C sort -t$'\t' -k1,1 "$key" -k2,2n | sed -n 's/^R\t//p')
-  mapfile -t D_MEM_ROWS < <(printf '%s\n' "$out" | LC_ALL=C sort -t$'\t' -k1,1 -k7,7nr -k2,2n | sed -n 's/^R\t//p' | head -n 15)
-  mapfile -t D_CPU_ROWS < <(printf '%s\n' "$out" | LC_ALL=C sort -t$'\t' -k1,1 -k4,4nr -k7,7nr -k2,2n | sed -n 's/^R\t//p' | head -n 15)
+  mapfile -t D_MEM_ROWS < <(printf '%s\n' "$out" | LC_ALL=C sort -t$'\t' -k1,1 -k7,7nr -k2,2n | sed -n 's/^R\t//p' | head -n 100)
+  mapfile -t D_CPU_ROWS < <(printf '%s\n' "$out" | LC_ALL=C sort -t$'\t' -k1,1 -k4,4nr -k7,7nr -k2,2n | sed -n 's/^R\t//p' | head -n 100)
   dash_group_quads
   dash_reselect
 }
@@ -321,6 +331,8 @@ dash_quad_sync() {
     D_SEL_PID=${qarr[qidx]%%$'\t'*}
     idx=$(dash_find_pid D_ROWS "$D_SEL_PID")
     [ "$idx" -lt 0 ] || D_SEL=$idx
+  else
+    D_SEL_PID=""
   fi
 }
 
@@ -343,6 +355,24 @@ dash_quad_move() {
   dash_quad_sync
 }
 
+# dash_quad_walk -1|1: the next card; past the end of a box, on into the next box that has one
+dash_quad_walk() {
+  local -n here="D_Q_$D_QBOX" at="D_Q_IDX_$D_QBOX"
+  local to=$((at + $1)) i k n
+  local -a boxes=(R S I TZ)
+  if [ "$to" -ge 0 ] && [ "$to" -lt "${#here[@]}" ]; then dash_quad_move "$1"; return 0; fi
+  for ((i = 0; i < 4; i++)); do [ "${boxes[i]}" != "$D_QBOX" ] || break; done
+  for ((k = i + $1; k >= 0 && k < 4; k += $1)); do
+    local -n next="D_Q_${boxes[k]}"
+    n=${#next[@]}
+    [ "$n" -gt 0 ] || continue
+    D_QBOX=${boxes[k]} D_MOVED=1
+    printf -v "D_Q_IDX_$D_QBOX" '%d' $(($1 > 0 ? 0 : n - 1))
+    dash_quad_sync
+    return 0
+  done
+}
+
 # dash_find_pid ARRAY_NAME PID -> index or -1
 dash_find_pid() {
   local -n arr=$1
@@ -356,11 +386,16 @@ dash_find_pid() {
 # dash_reselect: the selection belongs to a PID, not to a line on the screen
 dash_reselect() {
   local idx
+  # the details screen stays on its process, also after it is gone
+  if [ "$D_VIEW" = details ]; then
+    idx=$(dash_find_pid D_ROWS "$D_SEL_PID"); [ "$idx" -lt 0 ] || D_SEL=$idx
+    return 0
+  fi
   if [ "$D_MOVED" = 0 ]; then
     D_SEL=0 D_PANE=mem D_PANE_IDX=0
-    if [ "$D_VIEW" = main ] && [ "$D_W" -ge 96 ] && [ "${#D_MEM_ROWS[@]}" -gt 0 ]; then
+    if [ "$D_VIEW" = main ] && dash_wide && [ "${#D_MEM_ROWS[@]}" -gt 0 ]; then
       D_SEL_PID=${D_MEM_ROWS[0]%%$'\t'*}
-    elif [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ]; then
+    elif [ "$D_VIEW" = processes ] && dash_grid; then
       if [ "${#D_Q_R[@]}" -gt 0 ]; then D_QBOX=R D_Q_IDX_R=0 D_SEL_PID=${D_Q_R[0]%%$'\t'*}
       elif [ "${#D_Q_S[@]}" -gt 0 ]; then D_QBOX=S D_Q_IDX_S=0 D_SEL_PID=${D_Q_S[0]%%$'\t'*}
       elif [ "${#D_Q_I[@]}" -gt 0 ]; then D_QBOX=I D_Q_IDX_I=0 D_SEL_PID=${D_Q_I[0]%%$'\t'*}
@@ -370,7 +405,16 @@ dash_reselect() {
       D_SEL_PID=${D_ROWS[0]:-}
       D_SEL_PID=${D_SEL_PID%%$'\t'*}
     fi
+    dash_quad_follow
     return 0
+  fi
+  if [ "$D_VIEW" = processes ] && dash_grid; then
+    # an empty box has nothing selected, so no key can act on a card you cannot see
+    local -n box="D_Q_$D_QBOX" at="D_Q_IDX_$D_QBOX"
+    if [ -z "$D_SEL_PID" ] || [ "$(dash_find_pid D_ROWS "$D_SEL_PID")" -lt 0 ]; then
+      D_SEL_PID=${box[at]:-}; D_SEL_PID=${D_SEL_PID%%$'\t'*}
+      [ -n "$D_SEL_PID" ] || return 0
+    fi
   fi
   idx=$(dash_find_pid D_ROWS "$D_SEL_PID")
   if [ "$idx" -ge 0 ]; then
@@ -389,6 +433,18 @@ dash_reselect() {
     [ "$idx" -ge 0 ] || { idx=$(dash_find_pid D_CPU_ROWS "$D_SEL_PID"); [ "$idx" -lt 0 ] || D_PANE=cpu; }
   fi
   [ "$idx" -ge 0 ] && D_PANE_IDX=$idx || D_PANE_IDX=0
+  dash_quad_follow
+}
+
+# dash_quad_follow: put the grid highlight on whatever box and position now holds the selected PID
+dash_quad_follow() {
+  [ -n "$D_SEL_PID" ] || return 0
+  local box idx
+  for box in "$D_QBOX" R S I TZ; do
+    idx=$(dash_find_pid "D_Q_$box" "$D_SEL_PID")
+    [ "$idx" -ge 0 ] || continue
+    D_QBOX=$box; printf -v "D_Q_IDX_$box" '%d' "$idx"; return 0
+  done
 }
 
 # dash_clamp VALUE COUNT VAR: keep a list position inside the list
@@ -401,8 +457,6 @@ dash_clamp() {
 
 dash_move_live() {
   local n_mem=${#D_MEM_ROWS[@]} n_cpu=${#D_CPU_ROWS[@]} next
-  [ "$n_mem" -le "${D_LIVE_ROWS:-8}" ] || n_mem=${D_LIVE_ROWS:-8}
-  [ "$n_cpu" -le "${D_LIVE_ROWS:-8}" ] || n_cpu=${D_LIVE_ROWS:-8}
   [ $((n_mem + n_cpu)) -gt 0 ] || return 0
   D_MOVED=1
   if [ "$D_PANE" = mem ]; then
@@ -434,14 +488,14 @@ dash_move() {
     settings) dash_clamp $((D_SET + $1)) "${#DASH_SETTINGS[@]}" D_SET ;;
     actions) dash_clamp $((D_ACT + $1)) "${#DASH_ACTIONS[@]}" D_ACT ;;
     main)
-      if [ "$D_W" -ge 96 ]; then dash_move_live "$1"; return 0; fi
+      if dash_wide; then dash_move_live "$1"; return 0; fi
       [ "${#D_ROWS[@]}" -gt 0 ] || return 0
       D_MOVED=1
       dash_clamp $((D_SEL + $1)) "${#D_ROWS[@]}" D_SEL
       D_SEL_PID=${D_ROWS[D_SEL]%%$'\t'*} ;;
     processes)
-      if [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
-        dash_quad_move $(($1 * ${D_GRID_COLS:-3}))
+      if dash_grid; then
+        dash_quad_walk "$1"
         return 0
       fi
       [ "${#D_ROWS[@]}" -gt 0 ] || return 0
@@ -459,11 +513,11 @@ dash_go() {
   D_VIEW=$1 D_TOP=0 D_MSG=""
 }
 
-# dash_tab STEP: next or previous screen
+# dash_tab STEP: next or previous top tab (Report and Help are not tabs: they step back into them)
 dash_tab() {
-  local i n=${#DASH_VIEWS[@]}
+  local i n=${#DASH_TABS[@]}
   for ((i = 0; i < n; i++)); do [ "${DASH_VIEWS[i]}" != "$D_VIEW" ] || break; done
-  [ "$i" -lt "$n" ] || i=0
+  [ "$i" -lt "$n" ] || i=$(($1 > 0 ? -1 : n))
   dash_go "${DASH_VIEWS[(i + $1 + n) % n]}"
 }
 
@@ -511,16 +565,16 @@ dash_kill() {
     ppid=$(kv_get ppid "$info")
     [ "${ppid:-0}" -gt 1 ] 2>/dev/null || { D_MSG="zombie $pid has parent ${ppid:-1}; init cleans it up"; return 0; }
     if ! pcomm=$(kill_check "$ppid" 2>&1); then D_MSG=${pcomm#snitchd: }; return 0; fi
-    D_WAIT="$ppid $(proc_start_time "$ppid") $pcomm"
+    D_TARGET="$ppid $(proc_start_time "$ppid") $pcomm"
     dash_confirm TERM "Zombie $pid: send SIGTERM to parent $ppid ($pcomm)?"
     return 0
   fi
   if ! comm=$(kill_check "$pid" 2>&1); then D_MSG=${comm#snitchd: }; return 0; fi
-  D_WAIT="$pid $(proc_start_time "$pid") $comm"
+  D_TARGET="$pid $(proc_start_time "$pid") $comm"
   dash_confirm TERM "Send SIGTERM to $pid ($comm)?"
 }
 
-# dash_hold: z puts the selected process to sleep (SIGSTOP after confirm), or wakes a sleeping one at once
+# dash_hold: z pauses the selected process (SIGSTOP after confirm), or resumes a paused one at once
 dash_hold() {
   local pid=$D_SEL_PID comm info st
   [ -n "$pid" ] || return 0
@@ -538,47 +592,47 @@ dash_hold() {
     return 0
   fi
   if ! comm=$(hold_check "$pid" 2>&1); then D_MSG=${comm#snitchd: }; return 0; fi
-  D_WAIT="$pid $(proc_start_time "$pid") $comm"
-  dash_confirm pause "Sleep $pid ($comm)? It stops using the CPU until you wake it with z."
+  D_TARGET="$pid $(proc_start_time "$pid") $comm"
+  dash_confirm pause "Pause $pid ($comm)? It stops using the CPU until you resume it with z."
 }
 
 # dash_signal SIG: send it to the process the user confirmed, if it is still the same one
 dash_signal() {
   local pid start comm
-  read -r pid start comm <<< "$D_WAIT"
+  read -r pid start comm <<< "$D_TARGET"
   if [ "$(proc_start_time "$pid")" != "$start" ] || ! kill "-$1" "$pid" 2>/dev/null; then
-    D_MSG="pid $pid is gone or changed. Nothing was done."; D_WAIT=""; return 0
+    D_MSG="pid $pid is gone or changed. Nothing was done."; return 0
   fi
   hold_wake "$pid"
   kill_log "$pid" "$comm" "SIG$1 (dashboard)"
   D_MSG="SIG$1 sent to $pid ($comm)..."
+  D_WAIT=$D_TARGET
   D_WAIT_SIG=$1
   D_WAIT_UNTIL=$((SECONDS + 5))
-  D_SENT=1
 }
 
 # dash_tick: watch a process that was sent a signal, without freezing the screen
 dash_tick() {
-  [ -n "$D_WAIT" ] && [ "${D_SENT:-0}" = 1 ] && [ -z "$D_ASK" ] || return 0
+  [ -n "$D_WAIT" ] && [ -z "$D_ASK" ] || return 0
   local pid start comm
   read -r pid start comm <<< "$D_WAIT"
   if ! proc_alive "$pid" || [ "$(proc_start_time "$pid")" != "$start" ]; then
-    D_MSG="pid $pid ($comm) is gone"; D_WAIT="" D_SENT=0
+    D_MSG="pid $pid ($comm) is gone"; D_WAIT=""
   elif [ "$SECONDS" -ge "$D_WAIT_UNTIL" ]; then
-    D_SENT=0
-    if [ "$D_WAIT_SIG" = TERM ]; then dash_confirm KILL "$pid ($comm) is still running. Send SIGKILL?"
-    else D_MSG="pid $pid is still alive after SIGKILL"; D_WAIT=""; fi
+    if [ "$D_WAIT_SIG" = TERM ]; then D_TARGET=$D_WAIT; dash_confirm KILL "$pid ($comm) is still running. Send SIGKILL?"
+    else D_MSG="pid $pid is still alive after SIGKILL"; fi
+    D_WAIT=""
   fi
 }
 
 dash_answer() {
   local ask=$D_ASK pid start
   D_ASK="" D_ASK_TEXT=""
-  if [ "$1" != y ] && [ "$1" != Y ]; then D_ASK_TEXT=""; D_MSG="cancelled"; D_WAIT=""; return 0; fi
+  if [ "$1" != y ] && [ "$1" != Y ]; then D_MSG="cancelled"; return 0; fi
   case "$ask" in
     TERM|KILL) dash_signal "$ask" ;;
     pause)
-      read -r pid start _ <<< "$D_WAIT"; D_WAIT=""
+      read -r pid start _ <<< "$D_TARGET"
       if [ "$(proc_start_time "$pid")" = "$start" ]; then dash_run cmd_pause "$pid"; else D_MSG="pid $pid changed. Nothing was done."; fi ;;
     off)    dash_run cmd_uninstall ;;
     botoff) dash_run bot_uninstall ;;
@@ -589,7 +643,7 @@ dash_answer() {
 # dash_action ID: one entry of the Actions screen
 dash_action() {
   case "$1" in
-    sampling) if [ "$D_SAMPLING" = on ]; then dash_confirm off "Switch sampling off? No alerts will be sent."; else dash_run cmd_install; fi ;;
+    sampling) if [ "$D_SAMPLING" = on ]; then dash_confirm off "Switch sampling off? No alerts; paused processes resume."; else dash_run cmd_install; fi ;;
     sample) dash_run eval 'cmd_sample && echo "sample taken"' ;;
     test) dash_run cmd_test_alert ;;
     report) dash_confirm report "Send today's report now?" ;;
@@ -666,10 +720,20 @@ dash_edit() {
 }
 
 dash_search() {
-  printf '\033[%s;1H\033[K\033[?25h search name or PID: ' "$D_H"
-  stty echo 2>/dev/null
-  IFS= read -r D_SEARCH || D_SEARCH=""
-  stty -echo 2>/dev/null
+  local q="" c
+  printf '\033[?25h'
+  while :; do
+    printf '\033[%s;1H\033[K search name or PID (esc cancels): %s' "$D_H" "$q"
+    IFS= read -rsn1 c || break
+    case "$c" in
+      "") break ;;
+      $'\e') while IFS= read -rsn1 -t 0.02 _; do :; done; q=$D_SEARCH; break ;;
+      $'\177'|$'\b') q=${q%?} ;;
+      [[:cntrl:]]) ;;
+      *) q+=$c ;;
+    esac
+  done
+  D_SEARCH=$q
   printf '\033[?25l'
 }
 
@@ -688,6 +752,7 @@ dash_mouse() {
       tab) dash_key "$arg" ;;
       kill) D_SEL_PID=$arg; D_MOVED=1; dash_reselect; dash_kill ;;
       sleep) D_SEL_PID=$arg; D_MOVED=1; dash_reselect; dash_hold; dash_view ;;
+      pick) D_SEL_PID=$arg D_MOVED=1; dash_reselect ;;
       row)
         IFS='|' read -r p1 p2 arg <<< "$arg"
         D_PANE=$p1 D_PANE_IDX=$p2 D_SEL_PID=$arg D_MOVED=1; dash_reselect ;;
@@ -727,37 +792,32 @@ dash_key() {
     f4|4) dash_go settings ;;
     f5|5) dash_go actions ;;
     6) dash_go report ;;
-    f6) D_PAUSED=$((1 - D_PAUSED)); D_MSG=$([ "$D_PAUSED" = 1 ] && echo "paused" || echo "live") ;;
+    f6) D_PAUSED=$((1 - D_PAUSED)); D_MSG=$([ "$D_PAUSED" = 1 ] && echo "screen frozen" || echo "live") ;;
     f7) dash_collect; D_MSG="refreshed" ;;
     h|'?') dash_go help ;;
     tab)
-      if [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+      if [ "$D_VIEW" = processes ] && dash_grid; then
         dash_quad_switch 1
       else
         dash_tab 1
       fi ;;
     btab)
-      if [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+      if [ "$D_VIEW" = processes ] && dash_grid; then
         dash_quad_switch -1
       else
         dash_tab -1
       fi ;;
-    left)
-      if [ "$D_VIEW" = details ]; then dash_go "${D_PREV_VIEW:-main}"
-      elif [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then dash_quad_move -1
-      else dash_tab -1; fi ;;
-    right)
-      if [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then dash_quad_move 1
-      else dash_tab 1; fi ;;
+    left) if [ "$D_VIEW" = details ]; then dash_go "${D_PREV_VIEW:-main}"; else dash_tab -1; fi ;;
+    right) dash_tab 1 ;;
     back) if [ "$D_VIEW" = details ]; then dash_go "${D_PREV_VIEW:-main}"; else dash_go main; fi ;;
     up)   dash_move -1 ;;
     down) dash_move 1 ;;
     pgup)
-      if [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+      if [ "$D_VIEW" = processes ] && dash_grid; then
         dash_quad_move $((-${D_GRID_COLS:-3} * 2))
       else dash_move -10; fi ;;
     pgdn)
-      if [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+      if [ "$D_VIEW" = processes ] && dash_grid; then
         dash_quad_move $((${D_GRID_COLS:-3} * 2))
       else dash_move 10; fi ;;
     *)
@@ -765,7 +825,8 @@ dash_key() {
         main:p|processes:p) D_PAUSED=$((1 - D_PAUSED)) ;;
         processes:v)
           if [ "$D_PROC_MODE" = grid ]; then D_PROC_MODE=table; else D_PROC_MODE=grid; fi ;;
-        main:s|processes:s) case "$D_SORT" in cpu) D_SORT=mem ;; mem) D_SORT=pid ;; pid) D_SORT=name ;; *) D_SORT=cpu ;; esac; dash_view ;;
+        main:s|processes:s) [ "$D_VIEW" != main ] || ! dash_wide || return 0
+          case "$D_SORT" in cpu) D_SORT=mem ;; mem) D_SORT=pid ;; pid) D_SORT=name ;; *) D_SORT=cpu ;; esac; dash_view ;;
         main:f|processes:f) case "$D_FILTER" in all) D_FILTER=mine ;; mine) D_FILTER=zombie ;; zombie) D_FILTER=orphan ;; orphan) D_FILTER=paused ;; *) D_FILTER=all ;; esac; dash_view ;;
         main:/|processes:/) dash_search; dash_view ;;
         main:k|processes:k|details:k) dash_kill ;;
@@ -846,6 +907,15 @@ dash_restore() {
   printf '\033[?2026l\033[0m\033[?1006l\033[?1000l\033[?25h\033[?1049l'
 }
 
+# dash_refresh: one tick. A frozen screen keeps its old picture but still watches a signalled process.
+dash_refresh() {
+  [ "$D_PAUSED" = 1 ] || { dash_collect; dash_anim_step; }
+  local asked=$D_ASK
+  dash_tick
+  # a question that opens by itself must not be answered by keys typed before it was on screen
+  if [ -z "$asked" ] && [ -n "$D_ASK" ]; then while dash_read_key 0.001; do :; done; fi
+}
+
 dash_loop() {
   local now next_sample=0 next_anim=0 wait anim_us
   D_STTY=$(stty -g 2>/dev/null)
@@ -867,12 +937,8 @@ dash_loop() {
   while [ "$D_QUIT" = 0 ]; do
     now=${EPOCHREALTIME/[.,]/}
     if [ "$now" -ge "$next_sample" ]; then
-      if [ "$D_PAUSED" = 0 ]; then
-        dash_collect
-        dash_tick
-        dash_anim_step
-        dash_paint
-      fi
+      dash_refresh
+      dash_paint
       next_sample=$((${EPOCHREALTIME/[.,]/} + DASH_REFRESH * 1000000))
       next_anim=$((${EPOCHREALTIME/[.,]/} + (D_ANIMATING ? 40000 : 500000)))
     elif [ "$now" -ge "$next_anim" ]; then
@@ -888,6 +954,9 @@ dash_loop() {
     printf -v wait '%d.%06d' $((wait / 1000000)) $((wait % 1000000))
     if dash_read_key "$wait"; then
       dash_key "$D_KEY"
+      # a held arrow sends keys faster than we draw: take the waiting ones, then draw once.
+      # Stop at a question, so a key typed early never answers a dialog nobody has seen.
+      while [ "$D_QUIT" = 0 ] && [ -z "$D_ASK" ] && dash_read_key 0.001; do dash_key "$D_KEY"; done
       if [ "$D_QUIT" = 0 ]; then
         dash_paint
         [ "$D_ANIMATING" = 0 ] || next_anim=$((${EPOCHREALTIME/[.,]/} + 35000))

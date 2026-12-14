@@ -70,7 +70,7 @@ report_build() {
   else
     printf 'Alerts       0 sent\n'
   fi
-  [ ! -s "$STATE_DIR/held" ] || printf 'Paused       %s\n' "$(awk '{ printf "%s%s (%s)", (NR > 1 ? ", " : ""), $1, $3 }' "$STATE_DIR/held")"
+  [ ! -s "$STATE_DIR/held" ] || printf 'Paused       %s\n' "$(held_text)"
   printf '\n'
   [ -n "$top_line" ] && printf 'Most wanted: %s.\n' "$top_line"
   report_closing

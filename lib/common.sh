@@ -96,7 +96,7 @@ config_check() {
     TELEGRAM_ENABLED|EMAIL_ENABLED) [[ "$v" =~ ^[01]$ ]] ;;
     TELEGRAM_BOT_TOKEN) [[ "$v" =~ ^([0-9]+:[A-Za-z0-9_-]+)?$ ]] ;;
     TELEGRAM_CHAT_ID)   [[ "$v" =~ ^(-?[0-9]+)?$ ]] ;;
-    EMAIL_TO)           [[ "$v" =~ ^([A-Za-z0-9._+-]+@[A-Za-z0-9.-]+)?$ ]] ;;
+    EMAIL_TO)           [[ "$v" =~ ^([A-Za-z0-9._+][A-Za-z0-9._+-]*@[A-Za-z0-9.-]+)?$ ]] ;;
     HEARTBEAT_URL)      [[ "$v" =~ ^(https://[A-Za-z0-9._~:/?\&=%+-]+)?$ ]] ;;
     *) return 1 ;;
   esac

@@ -89,7 +89,7 @@ leftover_list() {
         split(row[i], f, "\t")
         if (f[1] == 1 || f[4] != me || f[5] == 0 || f[3] == "Z" || f[3] == "T") continue
         if (f[2] != 1 && name[f[2]] != "systemd") continue
-        if (f[11] ~ /^(systemd|sshd|tmux|screen|bash|zsh|fish|sh|dash|dbus|gnome-shell|Xorg|Xwayland|kwin|sway|snitchd)/) continue
+        if (f[11] ~ /^((systemd|sshd|tmux|screen|dbus|kwin|snitchd).*|bash|zsh|fish|sh|dash|gnome-shell|Xorg|Xwayland|sway)$/) continue
         print f[1], f[10], f[9], f[8], f[11]
       }
     }'

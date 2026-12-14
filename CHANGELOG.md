@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0
+
+- Fixed: in the Processes boxes the highlighted card could differ from the process that `k`, `z` and Enter acted on.
+- Fixed: the details screen jumped to another process when its own one exited.
+- Fixed: the status banner ignored large processes and full disks, and said "healthy" with sampling off.
+- Fixed: a frozen screen never offered `SIGKILL`; arrows moved a hidden cursor on short, wide terminals.
+- Fixed: cut-off numbers, buttons, tabs and key hints on narrower terminals; "Dead" is now "Disk wait".
+- Dashboard says Pause / Resume (was Sleep / Wake) and Freeze for the screen.
+- Fixed: the cursor could vanish below the live tables; up/down walk every card and `←` `→` always change screen; a held key no longer lags.
+- History groups repeated alerts; table rows are clickable; Esc cancels a search.
+- Programs whose name only starts like a shell (for example `shotwell`) are reported as leftovers again.
+- Fixed: an email address starting with `-` could be read by `msmtp` as an option.
+- Fixed: the state folder was readable by other users if `kill` or `pause` ran before the first sample.
+- Fixed: keys typed before the `SIGKILL` question appeared could answer it.
+
 ## 2.0.0
 
 Breaking: the web dashboard is removed. `snitchd dashboard` opens the terminal dashboard.

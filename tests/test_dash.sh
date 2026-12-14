@@ -48,7 +48,7 @@ has "wide: cpu & process states card" "$wide_frame" "CPU & PROCESS STATES"
 has "wide: top memory table" "$wide_frame" "TOP MEMORY CONSUMERS"
 has "wide: top cpu table" "$wide_frame" "TOP CPU CONSUMERS"
 has "wide: kill badge" "$wide_frame" "[KILL]"
-has "wide: sleep badge" "$wide_frame" "[SLEEP]"
+has "wide: pause badge" "$wide_frame" "[PAUSE]"
 check "wide: fits the width" yes "$([ "$(widest "$wide_frame")" -le 126 ] && echo yes || echo no)"
 check "wide: fits the height" yes "$([ "$(printf '%s' "$wide_frame" | wc -l)" -lt 36 ] && echo yes || echo no)"
 
@@ -128,10 +128,10 @@ D_FILTER=all; dash_collect; D_SEL_PID=$h; dash_view
 dash_key enter; frame=$(draw 30 80)
 has "details: command line" "$frame" "sleep 60"
 has "details: parent" "$frame" "Parent"
-dash_key z; has "sleep: asks first" "$D_ASK_TEXT" "Sleep"
+dash_key z; has "pause: asks first" "$D_ASK_TEXT" "Pause"
 dash_key y; sleep 0.1; check "sleep: stopped" T "$(kv_get state "$(proc_info "$h")")"
 has "sleep: grid shows [RESUME] badge" "$(D_VIEW=processes; D_PROC_MODE=grid; dash_collect; draw 36 126)" "[RESUME]"
-has "sleep: table shows [WAKE ] badge" "$(D_VIEW=processes; D_PROC_MODE=table; dash_collect; draw 30 120)" "[WAKE ]"
+has "sleep: table shows [RESUME] badge" "$(D_VIEW=processes; D_PROC_MODE=table; dash_collect; draw 30 120)" "[RESUME]"
 dash_key z; sleep 0.1; check "sleep: z again wakes" S "$(kv_get state "$(proc_info "$h")")"
 dash_key q
 
@@ -187,7 +187,7 @@ check "mouse: processes sleep hitbox recorded" yes "$([ -n "$mz_hit" ] && echo y
 if [ -n "$mz_hit" ]; then
   IFS=':' read -r hr hc1 _ <<< "$mz_hit"
   D_MOUSE="0;$hc1;$hr;M"; dash_key mouse
-  has "mouse click [SLEEP]: asks confirmation" "$D_ASK_TEXT" "Sleep"
+  has "mouse click [PAUSE]: asks confirmation" "$D_ASK_TEXT" "Pause"
   dash_key n
 fi
 if [ -n "$mk_hit" ]; then
@@ -235,6 +235,122 @@ check "anim: reaches target and settles" "600:0:0" "$D_DISP_CPU:$D_TRANS:$D_ANIM
 out=$(SNITCHD_DASH_COLOR=0 bash "$ROOT/bin/snitchd" dashboard 2>&1); check "dashboard without a terminal: one frame" 0 $?
 has "dashboard without a terminal: draws" "$out" "SNITCHD"
 has "removed web option explains itself" "$(bash "$ROOT/bin/snitchd" dashboard --port 1 2>&1)" "removed in 2.0.0"
+
+# ---- what is highlighted is what gets acted on, and what is shown is true
+SNITCHD_PROC="$ROOT/tests/fixtures/zombie"; PROC=$SNITCHD_PROC
+D_PAUSED=0 D_FILTER=all D_SEARCH="" D_MOVED=1; D_H=36; D_W=126
+card() { local -n a="D_Q_$D_QBOX" i="D_Q_IDX_$D_QBOX"; printf '%s' "${a[i]%%$'\t'*}"; }
+D_VIEW=processes D_PROC_MODE=grid D_SORT=cpu; dash_collect
+D_QBOX=S D_Q_IDX_S=1; dash_quad_sync; sel=$D_SEL_PID
+for D_SORT in name pid mem; do dash_view; check "grid: highlight stays on the selected PID ($D_SORT)" "$sel" "$(card)"; done
+for box in R I; do n="D_Q_$box[@]"; a=("${!n}"); [ "${#a[@]}" -gt 0 ] || break; done
+D_QBOX=S; while [ "$D_QBOX" != "$box" ]; do dash_quad_switch 1; done
+dash_view; check "grid: an empty box selects nothing" "" "$D_SEL_PID"
+D_VIEW=details D_SEL_PID=999999999; dash_collect
+check "details: a gone process stays selected" 999999999 "$D_SEL_PID"
+has "details: says it is gone" "$D_DETAIL" "gone"
+
+D_VIEW=main; dash_collect
+has "banner: ram hog" "$(D_ZOMBIES=""; PROC_RSS_MAX_MB=0; dash_alert; echo "$D_ALERT")" "ram hog"
+has "banner: full disk" "$(D_ZOMBIES=""; D_DISK=$'97\t1000\t/data'; dash_alert; echo "$D_ALERT")" "/data"
+has "banner: sampling off is not healthy" "$(D_ALERT=none D_SAMPLING=off D_STALE=0; draw 30 80)" "sampling is off"
+
+D_H=20 D_W=140 D_SEL=0; D_SEL_PID=${D_ROWS[0]%%$'\t'*}; dash_key down
+check "short and wide: arrows move the table" "${D_ROWS[1]%%$'\t'*}" "$D_SEL_PID"
+
+D_H=36 D_W=126; wide_frame=$(draw 36 126)
+has "cards: disk wait" "$wide_frame" "Disk wait:"
+has "cards: stopped" "$wide_frame" "Stopped:"
+hasnt "cards: no 'Dead'" "$wide_frame" "Dead"
+state_word T w; check "state: stopped reads paused" paused "$w"
+
+SNITCHD_PROC=$real_proc; PROC=$real_proc
+sleep 60 & w1=$!; sleep 0.2
+D_SEL_PID=$w1; D_PAUSED=1; dash_key k; dash_key y; sleep 0.3; dash_refresh
+check "frozen screen: still sees the process end" "pid $w1 (sleep) is gone" "$D_MSG"
+bash -c 'trap "" TERM; exec sleep 60' & w2=$!; sleep 60 & w3=$!; sleep 0.3
+D_SEL_PID=$w2; dash_key k; dash_key y; D_SEL_PID=$w3; dash_key k; dash_key n; D_WAIT_UNTIL=0; dash_refresh
+has "cancelling another dialog keeps the SIGKILL follow-up" "$D_ASK_TEXT" "$w2"
+dash_key y; D_PAUSED=0
+
+# layout: nothing is cut off
+D_ASK="" D_ALERT=none D_FILTER=all D_VIEW=main; dash_collect
+for size in "24 80" "30 100" "30 112" "40 130"; do
+  f=$(D_SNAP=1 SNITCHD_DASH_TIME="12:34:56 PM" draw $size)
+  has "$size: whole clock" "$f" "12:34:56 PM"
+  has "$size: footer keeps Quit" "$f" "[q] Quit"
+  has "$size: footer keeps Help" "$f" "[h] Help"
+done
+has "80: tabs whole" "$(draw 24 80)" "[F6 Freeze]"
+hasnt "80: no half tab" "$(draw 24 80)" "Refres"
+D_COUNTS="405 1 298 0 0 0 106"
+for size in "30 112" "40 130"; do f=$(draw $size)
+  has "$size: whole sleep count" "$f" "Sleep: 298"
+  has "$size: whole idle count" "$f" "Idle: 106"
+  has "$size: whole badge" "$f" "[KILL][PAUSE]"
+  has "$size: cpu bar closed" "$(printf '%s' "$f" | grep -a "CPU Utilisation")" "] "
+done
+has "30 rows: no big logo" "$(draw 30 126)" "SNITCHD — Automated"
+
+# filter and search stay visible, even with no match
+D_H=36 D_W=126 D_SEARCH=zzzznomatch; dash_view
+has "live: empty search explains itself" "$(draw 36 126)" "no process matches"
+hasnt "live wide: no sort key that does nothing" "$(D_SEARCH=""; dash_view; draw 36 126)" "[s] Sort"
+D_SEARCH=old; dash_search <<< $'zz\e' >/dev/null; check "search: Esc keeps what was there" old "$D_SEARCH"
+dash_search <<< abc >/dev/null; check "search: Enter takes the text" abc "$D_SEARCH"
+D_SEARCH=""; dash_view
+
+# table rows can be clicked
+D_VIEW=processes D_PROC_MODE=table D_H=30 D_W=100; dash_draw
+pick_hit=""; n=0; for hit in "${D_HITS[@]}"; do case "$hit" in *:pick:*) n=$((n + 1)); [ "$n" != 2 ] || pick_hit=$hit ;; esac; done
+IFS=':' read -r hr hc1 _ _ want <<< "$pick_hit"; D_MOUSE="0;$hc1;$hr;M"; dash_key mouse
+check "mouse: a table row selects it" "$want" "$D_SEL_PID"
+
+# history: repeats are one line, scrolling stops at the last row
+mkdir -p "$STATE_DIR"; { log_header events.csv; for m in 01 02 03; do echo "2026-01-01T10:$m:00,ram_hog,medium,42,java,rss big,0"; done; } > "$STATE_DIR/events.csv"
+D_VIEW=alerts D_TOP=0; has "history: repeats merged" "$(draw 24 100)" "(x3; sent 0)"
+D_TOP=500; D_H=24 D_W=100; dash_draw; check "history: scroll is clamped" 0 "$D_TOP"
+printf '123 1 Web Content\n' > "$STATE_DIR/held"
+has "paused names keep their spaces" "$(held_text)" "123 (Web Content)"
+has "history: paused list" "$(draw 24 100)" "Paused by you: 123 (Web Content)"
+rm -f "$STATE_DIR/held"; D_VIEW=main
+
+# leftovers: only real shells are skipped
+mkdir -p "$T/fp/500"
+echo "500 (shotwell) S 1 500 500 34816 0 0 0 0 0 0 7 7 0 0 20 0 1 0 999" > "$T/fp/500/stat"
+printf 'Name:\tshotwell\nUid:\t%s\nVmRSS:\t9 kB\n' "$(id -u)" > "$T/fp/500/status"
+has "leftover: shotwell is not a shell" "$(SNITCHD_PROC="$T/fp" leftover_list)" "shotwell"
+
+# ---- navigation: the cursor is always on screen, grid arrows cross boxes
+SNITCHD_PROC=$real_proc; PROC=$real_proc
+D_ASK="" D_VIEW=main D_FILTER=all D_SEARCH="" D_MOVED=1 D_H=36 D_W=126; dash_collect; dash_draw
+D_PANE=cpu D_PANE_IDX=0; D_SEL_PID=${D_CPU_ROWS[$((${#D_CPU_ROWS[@]} - 1))]%%$'\t'*}; dash_reselect; dash_draw
+has "live: cursor visible below the fold" "$D_FRAME" "$D_PTR$D_SEL_PID"
+D_VIEW=processes D_PROC_MODE=grid D_GRID_COLS=3
+D_Q_R=($'11\t') D_Q_S=($'21\t' $'22\t') D_Q_I=($'31\t') D_Q_TZ=()
+D_QBOX=R D_Q_IDX_R=0 D_Q_IDX_S=0 D_Q_IDX_I=0; dash_quad_sync
+walk=""; for _ in 1 2 3 4; do dash_key down; walk+="$D_QBOX:$D_SEL_PID "; done
+check "grid: down walks every card, box after box" "S:21 S:22 I:31 I:31 " "$walk"
+walk=""; for _ in 1 2 3; do dash_key up; walk+="$D_QBOX:$D_SEL_PID "; done
+check "grid: up walks back" "S:22 S:21 R:11 " "$walk"
+dash_key right; check "grid: right changes screen" settings "$D_VIEW"
+dash_key left; dash_key left; check "left: previous screen" alerts "$D_VIEW"
+D_VIEW=actions; dash_key right; check "right: tabs wrap, skipping report and help" main "$D_VIEW"
+D_VIEW=help; dash_key left; check "left from help: back into the tabs" actions "$D_VIEW"
+
+# ---- hardening
+config_check EMAIL_TO '-Cfoo@bar.com'; check "email: leading dash refused" 1 $?
+msmtp() { printf '%s|' "$@" > "$T/msmtp.args"; cat > /dev/null; }
+EMAIL_TO=a@b.com; notify_email "x"; check "email: address cannot be read as an option" "--|a@b.com|" "$(cat "$T/msmtp.args")"
+for f in "kill_log 1 x y" "hold_edit 1"; do
+  check "state folder private after ${f%% *}" 700 "$(umask 022; STATE_DIR="$T/s-${f%% *}"; $f >/dev/null 2>&1; stat -c %a "$STATE_DIR")"
+done
+bash -c 'trap "" TERM; exec sleep 60' & w4=$!; sleep 0.3
+D_ASK="" D_PAUSED=1 D_WAIT="$w4 $(proc_start_time "$w4") sleep" D_WAIT_SIG=TERM D_WAIT_UNTIL=0
+{ dash_refresh; IFS= read -r left || left=""; } <<< yyy
+has "a question that pops up by itself is asked" "$D_ASK_TEXT" "SIGKILL"
+check "keys typed before it are thrown away" "" "$left"
+D_ASK="" D_ASK_TEXT="" D_PAUSED=0; kill -KILL "$w4" 2>/dev/null
 
 printf 'dashboard tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

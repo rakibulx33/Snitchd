@@ -36,17 +36,19 @@ DASH_ACTIONS=(
 
 DASH_HELP="Navigation
   F1-F5 / 1-5       switch screen (6 = Report, h / ? = Help)
-  F6 / p            pause or resume live refresh
+  F6 / p            freeze or unfreeze the screen
   F7                refresh immediately
-  left / right      previous or next screen   (also Tab / Shift-Tab)
-  up / down         select a row              (also PgUp / PgDn)
+  left / right      previous or next screen
+  Tab / Shift-Tab   next or previous screen   (grid: next box)
+  up / down         select a row or card      (also PgUp / PgDn)
   Enter             inspect process / change setting / run action
   q, Esc            back to Live (q on Live quits)
 
 Process Actions (Live & Processes)
   k / [KILL]        kill selected process (asks first; SIGTERM then SIGKILL)
-  z / [SLEEP]       put process to sleep (SIGSTOP), or wake ([WAKE])
-  s                 sort: CPU, memory, PID, name
+  z / [PAUSE]       pause a process (SIGSTOP), or [RESUME] it
+  s                 sort: CPU, memory, PID, name   (tables and grid)
+  v                 Processes: state boxes or table
   f                 filter: all, mine, zombies, orphans, paused
   /                 search by name or PID (Esc clears)
 
@@ -299,7 +301,7 @@ size() { if [ "$1" -ge 1048576 ]; then gib "$1" "$2"; printf -v "$2" '%sG' "${!2
 state_word() {
   case "$1" in
     R) printf -v "$2" running ;; S) printf -v "$2" sleeping ;; D) printf -v "$2" "disk wait" ;;
-    Z) printf -v "$2" zombie ;; T|t) printf -v "$2" sleeping ;; I) printf -v "$2" idle ;; *) printf -v "$2" '%s' "$1" ;;
+    Z) printf -v "$2" zombie ;; T|t) printf -v "$2" paused ;; I) printf -v "$2" idle ;; *) printf -v "$2" '%s' "$1" ;;
   esac
 }
 
@@ -318,11 +320,11 @@ text_lines() {
 # ---------------------------------------------------------------- header, banner, alert, tabs
 
 draw_header() {
-  local now_t right_len dash_len ver="${VERSION:-2.0.0}" badge hrs live_col badge_col pulse_open="" pulse_close=""
+  local now_t dash_len ver="${VERSION:-2.1.0}" badge hrs live_col badge_col pulse_open="" pulse_close=""
   if [ -n "${SNITCHD_DASH_TIME:-}" ]; then now_t=$SNITCHD_DASH_TIME
   else printf -v now_t '%(%I:%M:%S %p)T' -1; fi
   live_col=${D_LIVE_PAL[$((${D_ANIM_TICK:-0} % ${#D_LIVE_PAL[@]}))]:-$C_LIVE}
-  if [ "$D_PAUSED" = 1 ]; then badge="PAUSED"; else badge="LIVE"; fi
+  if [ "$D_PAUSED" = 1 ]; then badge="FROZEN"; else badge="LIVE"; fi
   badge_col=$live_col
   [ "$D_PAUSED" = 0 ] || badge_col=$C_WARN
   if [ "$D_PAUSED" = 0 ]; then
@@ -332,43 +334,23 @@ draw_header() {
       *) pulse_open="((("; pulse_close=")))" ;;
     esac
   fi
-  if [ "$D_W" -lt 92 ]; then
-    local right="${pulse_open}[ $D_DOT $badge ]${pulse_close} $D_HOST ${D_HR} $now_t"
-    dash_len=$((D_W - 8 - 7 - ${#ver} - ${#right}))
-    [ "$dash_len" -ge 1 ] || dash_len=1
-    hr_var "$dash_len" hrs
-    seg "${D_TL}${D_HR} " "$C_BOX"
-    seg "SNITCHD" "$C_TITLE"
-    seg " v$ver " "$C_SUB"
-    seg "$hrs " "$C_BOX"
-    seg "${pulse_open}[ " "$badge_col"
-    seg "$D_DOT " "$([ "$D_PAUSED" = 1 ] && printf '%s' "$C_WARN" || printf '%s' "$live_col")"
-    seg "$badge" "$C_TITLE"
-    seg " ]$pulse_close " "$badge_col"
-    seg_cap $((D_W - 2)) "$D_HOST ${D_HR} $now_t" "$C_SUB"
-    pad_to $((D_W - 1))
-    seg "$D_TR" "$C_BOX"
-    endl
-    return 0
-  fi
-  local left="SNITCHD // Terminal Monitor v$ver"
-  local right="${pulse_open}[ $D_DOT $badge ]${pulse_close} ${D_HR}${D_HR} $D_HOST ${D_HR}${D_HR} $now_t"
-  right_len=${#right}
-  dash_len=$((D_W - 8 - ${#left} - right_len))
+  local title=" v$ver " tail="${D_HR}${D_HR} $D_HOST ${D_HR}${D_HR} $now_t" badge_w
+  [ "$D_W" -lt 92 ] || title=" // Terminal Monitor v$ver "
+  badge_w=$((${#pulse_open} + ${#pulse_close} + ${#badge} + 7))
+  # "┌─ " SNITCHD title hrs " " badge tail " ┐"; a narrow screen loses the host name, never the clock
+  dash_len=$((D_W - 13 - ${#title} - badge_w - ${#tail}))
+  if [ "$dash_len" -lt 1 ]; then tail=$now_t; dash_len=$((D_W - 13 - ${#title} - badge_w - ${#tail})); fi
   [ "$dash_len" -ge 1 ] || dash_len=1
   hr_var "$dash_len" hrs
   seg "${D_TL}${D_HR} " "$C_BOX"
   seg "SNITCHD" "$C_TITLE"
-  seg " // Terminal Monitor v$ver " "$C_SUB"
+  seg "$title" "$C_SUB"
   seg "$hrs " "$C_BOX"
   seg "${pulse_open}[ " "$badge_col"
-  seg "$D_DOT " "$([ "$D_PAUSED" = 1 ] && printf '%s' "$C_WARN" || printf '%s' "$live_col")"
+  seg "$D_DOT " "$badge_col"
   seg "$badge" "$C_TITLE"
   seg " ]$pulse_close " "$badge_col"
-  seg "${D_HR}${D_HR} " "$C_BOX"
-  seg "$D_HOST" "$C_SUB"
-  seg " ${D_HR}${D_HR} " "$C_BOX"
-  seg_cap $((D_W - 2)) "$now_t" "$C_VAL"
+  seg_cap $((D_W - 2)) "$tail" "$C_SUB"
   pad_to $((D_W - 1))
   seg "$D_TR" "$C_BOX"
   endl
@@ -376,7 +358,7 @@ draw_header() {
 
 draw_banner() {
   local i
-  if [ "$D_VIEW" = main ] && [ "$D_H" -ge 30 ] && [ "$D_W" -ge $((D_LOGO_W + 4)) ]; then
+  if [ "$D_VIEW" = main ] && [ "$D_H" -ge 36 ] && [ "$D_W" -ge $((D_LOGO_W + 4)) ]; then
     for ((i = 0; i < 6; i++)); do
       D_L+="  ${D_LOGO[i]}"
       D_N=$((D_N + 2 + D_LOGO_W))
@@ -406,6 +388,9 @@ draw_alert_box() {
   elif [ "$D_ALERT" != none ]; then
     msg=$D_ALERT
     bcol=$C_ALERT title="[!] ALERT"
+  elif [ "$D_SAMPLING" = off ]; then
+    msg="sampling is off, no alerts (F5 Control)"
+    bcol=$C_ALERT title="[!] OFF"
   else
     msg="system healthy -- no active alerts (sampling $D_SAMPLING, bot $D_BOT)"
   fi
@@ -443,12 +428,12 @@ draw_tabs() {
       hit_seg "${sp}[${sp}$label${sp}]${sp}" "$C_SUB" tab "$fkey"
     fi
   done
-  if [ "$D_PAUSED" = 1 ]; then
-    hit_seg "${sp}[${sp}F6 Resume${sp}]${sp}" "$C_WARN" tab f6
-  else
-    hit_seg "${sp}[${sp}F6 Pause${sp}]${sp}" "$C_SUB" tab f6
-  fi
-  hit_seg "${sp}[${sp}F7 Refresh${sp}]${sp}" "$C_SUB" tab f7
+  local col=$C_SUB word=Freeze
+  [ "$D_PAUSED" = 0 ] || { col=$C_WARN word=Unfreeze; }
+  label="${sp}[${sp}F6 $word${sp}]${sp}"
+  [ $((D_N + ${#label})) -gt "$D_W" ] || hit_seg "$label" "$col" tab f6
+  label="${sp}[${sp}F7 Refresh${sp}]${sp}"
+  [ $((D_N + ${#label})) -gt "$D_W" ] || hit_seg "$label" "$C_SUB" tab f7
   endl
 }
 
@@ -487,9 +472,7 @@ draw_cards() {
 
   local ct=0 cr=0 cs=0 cd=0 cp=0 cz=0 ci=0
   read -r ct cr cs cd cp cz ci <<< "${D_COUNTS:-0 0 0 0 0 0 0}"
-  local sleep_n=$((cs + cp))
-
-  local bar_w1=$((w2 - 24)) bar_w2=$((w3 - 28))
+  local bar_w1=$((w2 - 24)) bar_w2=$((w3 - 30))
   [ "$bar_w1" -ge 6 ] || bar_w1=6
   [ "$bar_w1" -le 20 ] || bar_w1=20
   [ "$bar_w2" -ge 6 ] || bar_w2=6
@@ -523,7 +506,8 @@ draw_cards() {
   seg_cap $((c2 - 1)) "[" "$C_DIM"; neon_bar $((c2 - 1)) "$swap10" "$bar_w1" ram; seg_cap $((c2 - 1)) "]" "$C_DIM"
   seg_cap $((c2 - 1)) " ${swu_g}G" "$C_G2"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "CPU Cores      : " "$C_SUB"; seg_cap $((c3 - 1)) "$D_CORES" "$C_VAL"
-  [ -z "$D_SPARK_CPU" ] || { seg "  " "$C_SUB"; seg_cap $((c3 - 1)) "${D_SPARK_CPU: -10}" "$C_SPK"; }
+  seg_cap $((c3 - 1)) " | Disk wait: " "$C_SUB"; seg_cap $((c3 - 1)) "$cd" "$C_VAL"
+  [ -z "$D_SPARK_CPU" ] || { seg " " "$C_SUB"; seg_cap $((c3 - 1)) "${D_SPARK_CPU: -5}" "$C_SPK"; }
   pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
@@ -533,7 +517,7 @@ draw_cards() {
   seg "${D_VL} " "$C_BOX"
   seg_cap $((c3 - 1)) "Total: " "$C_SUB"; seg_cap $((c3 - 1)) "$ct" "$C_VAL"
   seg_cap $((c3 - 1)) " | Run: " "$C_SUB"; seg_cap $((c3 - 1)) "$cr" "$C_OK"
-  seg_cap $((c3 - 1)) " | Sleep: " "$C_SUB"; seg_cap $((c3 - 1)) "$sleep_n" "$C_VAL"
+  seg_cap $((c3 - 1)) " | Sleep: " "$C_SUB"; seg_cap $((c3 - 1)) "$cs" "$C_VAL"
   pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
@@ -543,9 +527,9 @@ draw_cards() {
   pad_to $((c1 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c2 - 1)) "Buffer/Cache  : " "$C_SUB"; seg_cap $((c2 - 1)) "${buf_g} GiB" "$C_VAL"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"
-  seg_cap $((c3 - 1)) "Dead : " "$C_SUB"; seg_cap $((c3 - 1)) "$cd" "$C_VAL"
+  seg_cap $((c3 - 1)) "Idle: " "$C_SUB"; seg_cap $((c3 - 1)) "$ci" "$C_VAL"
+  seg_cap $((c3 - 1)) " | Stopped: " "$C_SUB"; seg_cap $((c3 - 1)) "$cp" "$C_VAL"
   seg_cap $((c3 - 1)) " | Zombie: " "$C_SUB"; seg_cap $((c3 - 1)) "$cz" "$([ "$cz" -gt 0 ] && printf '%s' "$C_BAD" || printf '%s' "$C_VAL")"
-  seg_cap $((c3 - 1)) " | Idle: " "$C_SUB"; seg_cap $((c3 - 1)) "$ci" "$C_VAL"
   pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
@@ -633,9 +617,9 @@ draw_consumer_cell() {
   seg_cap "$max" " " ""
   hit_seg_cap "$max" "[KILL]" "$C_KILL" kill "$pid"
   if is_held "$pid" || [ "$state" = T ] || [ "$state" = t ]; then
-    hit_seg_cap "$max" "[WAKE ]" "$C_WAKE" sleep "$pid"
+    hit_seg_cap "$max" "[RESUME]" "$C_WAKE" sleep "$pid"
   else
-    hit_seg_cap "$max" "[SLEEP]" "$C_SLEEP" sleep "$pid"
+    hit_seg_cap "$max" "[PAUSE]" "$C_SLEEP" sleep "$pid"
   fi
   pad_to "$max"
   seg "${D_VL}" "$C_BOX"
@@ -669,16 +653,19 @@ draw_live_tables() {
   endl
 
   # Rows
-  local i lrow rrow lsel rsel
+  local i lrow rrow lsel rsel li ri lfirst=0 rfirst=0
+  [ "$D_PANE" != mem ] || [ "$D_PANE_IDX" -lt "$body_rows" ] || lfirst=$((D_PANE_IDX - body_rows + 1))
+  [ "$D_PANE" != cpu ] || [ "$D_PANE_IDX" -lt "$body_rows" ] || rfirst=$((D_PANE_IDX - body_rows + 1))
   for ((i = 0; i < body_rows; i++)); do
-    lrow=${D_MEM_ROWS[i]:-}
-    rrow=${D_CPU_ROWS[i]:-}
+    li=$((lfirst + i)) ri=$((rfirst + i))
+    lrow=${D_MEM_ROWS[li]:-}
+    rrow=${D_CPU_ROWS[ri]:-}
     lsel=0 rsel=0
-    if [ "$D_PANE" = mem ] && [ "$i" = "$D_PANE_IDX" ] && [ -n "$lrow" ]; then lsel=1; fi
-    if [ "$D_PANE" = cpu ] && [ "$i" = "$D_PANE_IDX" ] && [ -n "$rrow" ]; then rsel=1; fi
-    draw_consumer_cell mem "$i" "$lrow" "$lc" "$lw" "$lsel"
+    if [ "$D_PANE" = mem ] && [ "$li" = "$D_PANE_IDX" ] && [ -n "$lrow" ]; then lsel=1; fi
+    if [ "$D_PANE" = cpu ] && [ "$ri" = "$D_PANE_IDX" ] && [ -n "$rrow" ]; then rsel=1; fi
+    draw_consumer_cell mem "$li" "$lrow" "$lc" "$lw" "$lsel"
     seg " "
-    draw_consumer_cell cpu "$i" "$rrow" "$rc" "$rw" "$rsel"
+    draw_consumer_cell cpu "$ri" "$rrow" "$rc" "$rw" "$rsel"
     endl
   done
 
@@ -886,7 +873,7 @@ draw_processes_grid() {
 draw_processes() {
   local room=$1 i first=0 pid uid cpu mem state rss comm user word rs row head wide=0 c="CPU%" m="MEM%" p="PID" n="COMMAND" color act_col=0
   [ "$D_W" -lt 72 ] || wide=1
-  [ "$D_W" -lt 88 ] || act_col=1
+  [ "$D_W" -lt 90 ] || act_col=1
   case "$D_SORT" in cpu) c+=$D_DOWN ;; mem) m+=$D_DOWN ;; pid) p+=$D_DOWN ;; name) n+=$D_DOWN ;; esac
   if [ "$act_col" = 1 ]; then
     printf -v head '  %-7s %-9s %6s %6s %6s  %-9s %-22s %s' "$p" USER "$c" "$m" RAM STATE "$n" ACTION
@@ -915,16 +902,16 @@ draw_processes() {
     color=""
     case "$state" in R) color=$C_OK ;; Z) color=$C_BAD ;; T|t) color=$C_WARN ;; esac
     if [ "$i" = "$D_SEL" ]; then
-      seg "$D_PTR $row" "$C_SEL"
+      hit_seg "$D_PTR $row" "$C_SEL" pick "$pid"
     else
-      seg "  $row" "$color"
+      hit_seg "  $row" "$color" pick "$pid"
     fi
     if [ "$act_col" = 1 ]; then
       hit_seg "[KILL]" "$C_KILL" kill "$pid"
       if is_held "$pid" || [ "$state" = T ] || [ "$state" = t ]; then
-        hit_seg "[WAKE ]" "$C_WAKE" sleep "$pid"
+        hit_seg "[RESUME]" "$C_WAKE" sleep "$pid"
       else
-        hit_seg "[SLEEP]" "$C_SLEEP" sleep "$pid"
+        hit_seg "[PAUSE]" "$C_SLEEP" sleep "$pid"
       fi
     fi
     if [ "$i" = "$D_SEL" ]; then endl "$C_SEL"; else endl; fi
@@ -939,21 +926,30 @@ draw_details() {
 }
 
 draw_alerts() {
-  local room=$1 ev row time rule sev pid comm detail sent color
+  local room=$1 row time rule sev pid comm detail sent color
+  local -a ev=()
   if [ -s "$STATE_DIR/held" ]; then
-    line " Sleeping by you: $(awk '{ printf "%s%s (%s)", (NR > 1 ? ", " : ""), $1, $3 }' "$STATE_DIR/held")" "$C_WARN"
+    line " Paused by you: $(held_text)" "$C_WARN"
     room=$((room - 1))
   fi
   line " $(printf '%-19s %-14s %-8s %s' TIME WHAT PROCESS DETAIL)" "$C_T"
   [ -s "$STATE_DIR/events.csv" ] || { line " no alerts yet" "$C_DIM"; return 0; }
-  ev=$(tail -n +2 "$STATE_DIR/events.csv" | tail -n 200 | tac | tail -n +$((D_TOP + 1)) | head -n $((room - 1)))
-  while IFS=, read -r time rule sev pid comm detail sent; do
+  # the same alert repeating every sample is one line, newest first
+  mapfile -t ev < <(tail -n +2 "$STATE_DIR/events.csv" | tail -n 500 | tac | awk -F, '
+    function out() { printf "%s,%s,%s,%s,%s,%s%s,\n", f[1], f[2], f[3], f[4], f[5], f[6], (n > 1 ? " (x" n "; sent " sent ")" : "") }
+    { k = $2 FS $4 FS $5 }
+    n && k == prev { n++; sent += $7; next }
+    { if (n) out(); prev = k; split($0, f, ","); n = 1; sent = $7 }
+    END { if (n) out() }')
+  dash_clamp "$D_TOP" "${#ev[@]}" D_TOP
+  for row in "${ev[@]:D_TOP:room-1}"; do
+    IFS=, read -r time rule sev pid comm detail sent <<< "$row"
     [ -n "$time" ] || continue
     color=""
     case "$sev" in high) color=$C_BAD ;; medium) color=$C_WARN ;; low) color=$C_DIM ;; esac
     printf -v row ' %-19s %-14s %-8.8s %s' "${time/T/ }" "$rule" "$comm" "$detail"
     line "$row" "$color"
-  done <<< "$ev"
+  done
 }
 
 draw_settings() {
@@ -997,8 +993,13 @@ draw_actions() {
 
 # keys "key|label"...: the bottom line
 keys() {
-  local k
-  for k in "$@"; do seg " [${k%%|*}] " "$C_KEY"; seg "${k#*|} " "$C_SUB"; done
+  local k i reserve=0
+  for k in "${@: -2}"; do reserve=$((reserve + ${#k} + 4)); done
+  for ((i = 1; i <= $#; i++)); do
+    k=${!i}
+    [ "$i" -gt $(($# - 2)) ] || [ $((D_N + ${#k} + 4 + reserve)) -le "$D_W" ] || continue
+    seg " [${k%%|*}] " "$C_KEY"; seg "${k#*|} " "$C_SUB"
+  done
   endl
 }
 
@@ -1011,17 +1012,22 @@ draw_context() {
         local r
         for r in "${D_ROWS[@]}"; do [ "${r%%$'\t'*}" != "$D_SEL_PID" ] || { row=$r; break; }; done
       fi
-      [ -n "$row" ] || { line ""; return 0; }
+      local shown="show: $D_FILTER  sort: $D_SORT${D_SEARCH:+  search: $D_SEARCH}"
+      [ "$D_VIEW" != main ] || ! dash_wide || shown="show: $D_FILTER${D_SEARCH:+  search: $D_SEARCH}"
+      if [ -z "$row" ]; then
+        if [ "${#D_ROWS[@]}" -eq 0 ]; then line " no process matches | $shown  (Esc clears)" "$C_WARN"; else line ""; fi
+        return 0
+      fi
       IFS=$'\t' read -r pid _ _ _ _ _ ppid threads nice comm <<< "$row"
       local mode_label=""
       if [ "$D_VIEW" = processes ]; then
-        if [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+        if dash_grid; then
           mode_label=" | View: State Box Grid"
         else
           mode_label=" | View: Table"
         fi
       fi
-      line " Selected PID $pid ($comm) | parent $ppid | $threads threads | show: $D_FILTER  sort: $D_SORT${D_SEARCH:+  search: $D_SEARCH}$mode_label" "$C_DIM" ;;
+      line " Selected PID $pid ($comm) | parent $ppid | $threads threads | $shown$mode_label" "$C_DIM" ;;
     settings) IFS='|' read -r _ _ _ _ _ help <<< "${DASH_SETTINGS[D_SET]}"; line " $help" "$C_DIM" ;;
     actions) IFS='|' read -r _ _ _ help <<< "${DASH_ACTIONS[D_ACT]}"; line " $help" "$C_DIM" ;;
     *) line "" ;;
@@ -1032,15 +1038,16 @@ draw_body() {
   local room=$1
   case "$D_VIEW" in
     main)
-      if [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then draw_live_tables "$room"
+      if dash_wide; then draw_live_tables "$room"
       else draw_processes "$room"; fi ;;
     processes)
-      if [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then draw_processes_grid "$room"
+      if dash_grid; then draw_processes_grid "$room"
       else draw_processes "$room"; fi ;;
     details) draw_details "$room" ;;
     alerts) draw_alerts "$room" ;;
     settings) draw_settings "$room" ;;
-    report) text_lines "$(report_build 2>/dev/null)" "$room" ;;
+    report) [ -n "$D_REPORT" ] || D_REPORT=$(report_build 2>/dev/null)
+      text_lines "$D_REPORT" "$room" ;;
     actions) draw_actions "$room" ;;
     help) text_lines "$DASH_HELP" "$room" ;;
   esac
@@ -1056,12 +1063,12 @@ dash_draw() {
   draw_banner
   draw_alert_box
   draw_tabs
-  if [ "$D_VIEW" = main ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+  if [ "$D_VIEW" = main ] && dash_wide; then
     draw_cards
   elif [ "$D_VIEW" = main ]; then
     draw_meters
     [ "$D_H" -lt 22 ] || rule
-  elif [ "$D_VIEW" = processes ] && [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
+  elif [ "$D_VIEW" = processes ] && dash_grid; then
     :
   else
     [ "$D_H" -lt 20 ] || rule
@@ -1102,20 +1109,18 @@ dash_draw() {
   if [ "$D_EDIT" = 1 ]; then keys "$D_LR|change" "0-9|type" "enter|save" "esc|cancel"; return 0; fi
   case "$D_VIEW" in
     main)
-      if [ "$D_W" -lt 96 ]; then
-        keys "enter|Inspect" "k|Kill" "z|Sleep" "/|Search" "h|Help" "q|Quit"
+      if dash_wide; then
+        keys "$D_ARROWS|Select" "$D_LR|Screen" "Enter|Inspect" "k|Kill" "z|Pause" "p|Freeze" "/|Search" "f|Filter" "h|Help" "q|Quit"
       else
-        keys "$D_ARROWS|Select" "Enter|Inspect" "k|Kill" "z|Sleep" "p|Pause" "/|Search" "s|Sort" "f|Filter" "h|Help" "q|Quit"
+        keys "enter|Inspect" "k|Kill" "z|Pause" "/|Search" "s|Sort" "f|Filter" "h|Help" "q|Quit"
       fi ;;
     processes)
-      if [ "$D_PROC_MODE" = grid ] && [ "$D_W" -ge 96 ] && [ "$D_H" -ge 24 ]; then
-        keys "${D_ARROWS}${D_LR}|Navigate" "Tab|Switch Box" "Enter|Inspect" "k|Kill" "z|Sleep" "s|Sort" "v|View Mode" "q|Quit"
-      elif [ "$D_W" -lt 96 ]; then
-        keys "enter|Inspect" "k|Kill" "z|Sleep" "/|Search" "h|Help" "q|Quit"
+      if dash_grid; then
+        keys "$D_ARROWS|Select" "$D_LR|Screen" "Tab|Box" "Enter|Inspect" "k|Kill" "z|Pause" "s|Sort" "v|View Mode" "h|Help" "q|Quit"
       else
-        keys "$D_ARROWS|Select" "Enter|Inspect" "k|Kill" "z|Sleep" "p|Pause" "/|Search" "s|Sort" "v|View Mode" "q|Quit"
+        keys "$D_ARROWS|Select" "Enter|Inspect" "k|Kill" "z|Pause" "p|Freeze" "/|Search" "s|Sort" "v|View Mode" "h|Help" "q|Quit"
       fi ;;
-    details) keys "k|Kill" "z|Sleep" "$D_ARROWS|Scroll" "left|Back" ;;
+    details) keys "k|Kill" "z|Pause" "$D_ARROWS|Scroll" "left|Back" ;;
     settings) keys "$D_ARROWS|Pick" "$D_LR|Screen" "Enter|Change" "Space|On/Off" "r|Default" "q|Back" ;;
     actions) keys "$D_ARROWS|Pick" "$D_LR|Screen" "Enter|Run" "6|Report" "q|Back" ;;
     report) keys "r|Send now" "$D_ARROWS|Scroll" "$D_LR|Screen" "q|Back" ;;
@@ -1123,9 +1128,9 @@ dash_draw() {
   esac
 }
 
-# dash_alert_line MEM TOP_MEM CPU_PCT ZOMBIES -> one-line summary of the current problem, or "none"
+# dash_alert_line MEM TOP_MEM CPU_PCT ZOMBIES DISK -> one-line summary of the current problem, or "none"
 dash_alert_line() {
-  local mem="$1" top_mem="$2" cpu_pct="$3" zombies="$4"
+  local mem="$1" top_mem="$2" cpu_pct="$3" zombies="$4" disk="${5:-}"
   local avail_pct swap_pct swap_total zpid zppid zcomm zpcomm tpid tkb tcomm
   if [ -n "$zombies" ]; then
     IFS=$'\t' read -r zpid zppid zcomm zpcomm <<< "${zombies%%$'\n'*}"
@@ -1145,6 +1150,12 @@ dash_alert_line() {
   fi
   if [ -n "$cpu_pct" ] && num_gt "$cpu_pct" "${CPU_MAX_PCT:-90}"; then
     printf 'high cpu: %s%% (above %s%%)\n' "$cpu_pct" "${CPU_MAX_PCT:-90}"
+    return 0
+  fi
+  local dpct dmount
+  IFS=$'\t' read -r dpct _ dmount <<< "${disk%%$'\n'*}"
+  if [ -n "$dpct" ] && num_gt "$dpct" "${DISK_USED_MAX_PCT:-90}"; then
+    printf 'disk almost full: %s is %s%% used\n' "$dmount" "$dpct"
     return 0
   fi
   IFS=$'\t' read -r tpid tkb tcomm <<< "${top_mem%%$'\n'*}"

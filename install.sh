@@ -66,4 +66,8 @@ case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *) say "note: $BIN_DIR is not in your PATH. Add this line to ~/.bashrc:  export PATH=\"$BIN_DIR:\$PATH\"" ;;
 esac
-say "done. Next: put your Telegram token and chat id in $CONF, then run: snitchd test-alert"
+if grep -q '^TELEGRAM_BOT_TOKEN=""' "$CONF"; then
+  say "done. Next: put your Telegram token and chat id in $CONF, then run: snitchd test-alert"
+else
+  say "done."
+fi

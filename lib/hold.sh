@@ -30,7 +30,7 @@ hold_is() {
 
 # hold_edit PID [LINE]: drop PID from the list, then add LINE
 hold_edit() {
-  mkdir -p "$STATE_DIR"
+  state_init
   (
     flock -w 5 5 2>/dev/null
     { grep -v "^$1 " "$STATE_DIR/held" 2>/dev/null; [ -z "${2:-}" ] || printf '%s\n' "$2"; } > "$STATE_DIR/held.new"
@@ -52,6 +52,11 @@ hold_prune() {
   while read -r p start rest; do
     [ "$(proc_start_time "$p")" = "$start" ] || hold_edit "$p"
   done <<< "$(<"$STATE_DIR/held")"
+}
+
+# held_text: "pid (name), ..." for everything paused; names may contain spaces
+held_text() {
+  awk '{ p = $1; $1 = $2 = ""; sub(/^ +/, ""); printf "%s%s (%s)", (NR > 1 ? ", " : ""), p, $0 }' "$STATE_DIR/held"
 }
 
 cmd_pause() {

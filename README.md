@@ -19,18 +19,22 @@ A lightweight Linux process and resource watchdog written in Bash. `snitchd` rea
 snitchd dashboard
 ```
 
-Screens: **Processes**, **Alerts**, **Settings**, **Report**, **Actions**, **Help**.
+Screens: **F1 Live**, **F2 History**, **F3 Processes**, **F4 Settings**, **F5 Control**, plus **Report** (`6`) and **Help** (`h`). Live shows side-by-side memory and CPU tables, and Processes shows state boxes, on terminals of at least 112x24; smaller ones show one table.
 
 | Key | What it does |
 | --- | --- |
-| `←` `→` (or Tab, `1`-`5`, `?`) | change screen |
-| `↑` `↓`, PgUp, PgDn | choose a line |
+| `F1`-`F5` or `1`-`5`, `←` `→`, Tab | change screen (in state boxes: Tab changes box) |
+| `↑` `↓`, PgUp, PgDn | choose a line or card, on into the next table or box |
 | Enter | process details / change a setting / run an action |
 | `k` | kill (asks first; `SIGKILL` only if `SIGTERM` was ignored and you agree) |
-| `h` | pause or resume |
-| `s` / `f` / `/` | sort / filter (all, mine, zombies, orphans, paused) / search |
-| `p` | freeze the screen |
-| `q`, Esc | back; `q` on Processes quits |
+| `z` | pause or resume the selected process |
+| `s` / `f` / `/` | sort / filter (all, mine, zombies, orphans, paused) / search (Esc cancels) |
+| `v` | Processes: state boxes or table |
+| `p` or `F6` | freeze the screen |
+| `F7` | refresh now |
+| `q`, Esc | back; `q` on Live quits |
+
+The mouse works on tabs, rows, cards, `[KILL]`, `[PAUSE]` / `[RESUME]` and Yes / No.
 
 Every setting can be changed on the Settings screen: Enter opens a number, `←` `→` change it (or type it), Enter saves, Esc cancels; Space switches on/off; `r` restores the default. Secrets are typed hidden and never shown. The Actions screen switches sampling and Telegram control on or off, takes a sample, sends a test alert or the report, resumes paused processes and checks the watchdog.
 

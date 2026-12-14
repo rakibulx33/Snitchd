@@ -30,7 +30,7 @@ notify_email() {
   subj=${subj//$'\r'/}
   subj=${subj:0:100}
   printf 'To: %s\nSubject: [snitchd] %s\n\n%s\n' "$EMAIL_TO" "$subj" "$body" \
-    | msmtp "$EMAIL_TO" >/dev/null 2>&1
+    | msmtp -- "$EMAIL_TO" >/dev/null 2>&1
 }
 
 # notify "text": sends to every enabled channel.
