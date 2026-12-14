@@ -4,3 +4,4 @@ config/snitchd.conf
 *.swp
 __pycache__/
 state/
+.archify/

@@ -16,6 +16,7 @@
 - Fixed: keys typed before the `SIGKILL` question appeared could answer it.
 - Fixed: the history charts never appeared with `gawk`, which printed an error on each refresh instead.
 - Fixed: the used RAM figure lost its unit, a CPU chart sat beside "Disk wait", and History cut process names short.
+- Docs: screenshots of every main screen and three architecture diagrams.
 
 ## 2.0.0
 

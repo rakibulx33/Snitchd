@@ -48,6 +48,16 @@ Screens: **F1 Live**, **F2 History**, **F3 Processes**, **F4 Settings**, **F5 Co
 
 ![History screen: a list of alerts with time, rule, process and detail](docs/images/history.png)
 
+**Enter** opens one process, with its command line and process tree. `k` and `z` act on it:
+
+![Process details screen: name, state, user, parent, memory, command line and process tree](docs/images/details.png)
+
+**Settings** changes every option in place, and **Control** runs the everyday actions:
+
+![Settings screen: alert limits, timing, Telegram, email and heartbeat options](docs/images/settings.png)
+
+![Control screen: sampling, test alert, report, Telegram control, resume and watchdog check](docs/images/control.png)
+
 | Key | What it does |
 | --- | --- |
 | `F1`-`F5` or `1`-`5`, `←` `→`, Tab | change screen (in state boxes: Tab changes box) |
@@ -66,6 +76,15 @@ Screens: **F1 Live**, **F2 History**, **F3 Processes**, **F4 Settings**, **F5 Co
 The mouse works on tabs, rows, cards, `[KILL]`, `[PAUSE]` / `[RESUME]` and Yes / No.
 
 Every setting can be changed on the Settings screen: Enter opens a number, `←` `→` change it (or type it), Enter saves, Esc cancels; Space switches on/off; `r` restores the default. Secrets are typed hidden and never shown. The Control screen switches sampling and Telegram control on or off, takes a sample, sends a test alert or the report, resumes paused processes and checks the watchdog.
+
+## How it works
+
+cron (or a systemd timer) runs one sample every few minutes. The collectors read `/proc`, the rules decide what
+is worth telling you, and the bot and dashboard let you act on it.
+
+![Architecture: cron runs the sampler, which uses collectors, rules and notify; the dashboard and Telegram bot act on processes](docs/diagrams/snitchd-overview.svg)
+
+More diagrams (one sampling cycle, the Telegram Kill button) are in [Architecture](docs/ARCHITECTURE.md).
 
 ## Requirements
 

@@ -5,6 +5,11 @@
                                                   \->  terminal dashboard (dash.sh, dash_view.sh), Telegram bot
 ```
 
+![System overview](diagrams/snitchd-overview.svg)
+
+The dashboard and the bot also read and write the state folder. Disk space comes from `df`, and an optional
+heartbeat URL is called after each sample.
+
 | Path | Role |
 | --- | --- |
 | `bin/snitchd` | Entry point, sampling cycle, `kill`, cron install |
@@ -28,6 +33,24 @@
    `events.csv` and sends a message unless the rule is in its cool-down.
 5. After `DAILY_REPORT_HOUR` the daily report is sent once.
 6. Logs over `SNITCHD_LOG_MAX_ROWS` (default 100000) are trimmed.
+
+![One sampling cycle](diagrams/sampling-cycle.svg)
+
+High CPU, zombie and leftover rules fire only when seen in two samples in a row; memory, swap, large-process and
+disk rules fire at once. A rule still in its cool-down logs the event but sends nothing, and the cool-down
+starts only after a successful send.
+
+## The Telegram Kill button
+
+![Sequence: a leftover alert, the first press, the confirmation and SIGTERM](diagrams/telegram-kill-button.svg)
+
+A button carries a random single-use token that expires after one hour. The process start time is checked
+again before any signal, and PID 1, zombies and other users' processes are refused.
+
+## Editing the diagrams
+
+Each diagram in `docs/diagrams/` has an archify source (`.json`), an interactive page (`.html`, open it from a
+clone) and the `.svg` shown above. Edit the `.json`, then run archify's `finalize` and `export-svg`.
 
 ## Interfaces
 

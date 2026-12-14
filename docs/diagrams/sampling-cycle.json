@@ -1,0 +1,264 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "snitchd: one sampling cycle",
+  "output": "docs/diagrams/sampling-cycle.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "repository": {
+   "url": "git@github.com:rakibulx33/Snitchd.git",
+   "revision": "56cf5422e77e6910dca9bb50f3c6ebc3e416582e",
+   "link_mode": "local-only"
+  },
+  "legend": {
+   "mode": "hidden"
+  }
+ },
+ "lanes": [
+  {
+   "id": "alert",
+   "label": "Alerting"
+  },
+  {
+   "id": "run",
+   "label": "Sample run"
+  },
+  {
+   "id": "store",
+   "label": "State folder"
+  }
+ ],
+ "mainPath": [
+  "trigger",
+  "lock",
+  "collect",
+  "log",
+  "rules",
+  "finish"
+ ],
+ "nodes": [
+  {
+   "id": "trigger",
+   "type": "external",
+   "label": "cron / timer",
+   "sublabel": "snitchd sample",
+   "sources": [
+    {
+     "path": "bin/snitchd",
+     "line": 320,
+     "end_line": 323
+    }
+   ],
+   "lane": "run",
+   "col": 0
+  },
+  {
+   "id": "lock",
+   "type": "security",
+   "label": "Take lock",
+   "sublabel": "busy: exit",
+   "sources": [
+    {
+     "path": "bin/snitchd",
+     "line": 58,
+     "end_line": 62
+    }
+   ],
+   "lane": "run",
+   "col": 1
+  },
+  {
+   "id": "collect",
+   "type": "backend",
+   "label": "Collect",
+   "sublabel": "/proc and df",
+   "sources": [
+    {
+     "path": "bin/snitchd",
+     "line": 33,
+     "end_line": 44
+    },
+    {
+     "path": "bin/snitchd",
+     "line": 68,
+     "end_line": 83
+    }
+   ],
+   "lane": "run",
+   "col": 2
+  },
+  {
+   "id": "log",
+   "type": "backend",
+   "label": "Append CSVs",
+   "sublabel": "mem \u00b7 cpu \u00b7 procs",
+   "sources": [
+    {
+     "path": "bin/snitchd",
+     "line": 89,
+     "end_line": 93
+    }
+   ],
+   "lane": "run",
+   "col": 3
+  },
+  {
+   "id": "rules",
+   "type": "backend",
+   "label": "Check rules",
+   "sublabel": "7 rules",
+   "sources": [
+    {
+     "path": "lib/rules.sh",
+     "line": 63,
+     "end_line": 117
+    }
+   ],
+   "lane": "run",
+   "col": 4
+  },
+  {
+   "id": "finish",
+   "type": "backend",
+   "label": "Wrap up",
+   "sublabel": "report \u00b7 ping \u00b7 trim",
+   "sources": [
+    {
+     "path": "bin/snitchd",
+     "line": 96,
+     "end_line": 100
+    },
+    {
+     "path": "lib/report.sh",
+     "line": 83,
+     "end_line": 99
+    }
+   ],
+   "lane": "run",
+   "col": 5
+  },
+  {
+   "id": "cool",
+   "type": "security",
+   "label": "Cool-down over?",
+   "sublabel": "per rule",
+   "sources": [
+    {
+     "path": "lib/rules.sh",
+     "line": 24,
+     "end_line": 44
+    }
+   ],
+   "lane": "alert",
+   "col": 4
+  },
+  {
+   "id": "send",
+   "type": "external",
+   "label": "Send alert",
+   "sublabel": "Telegram \u00b7 email",
+   "sources": [
+    {
+     "path": "lib/notify.sh",
+     "line": 39,
+     "end_line": 59
+    }
+   ],
+   "lane": "alert",
+   "col": 5
+  },
+  {
+   "id": "events",
+   "type": "database",
+   "label": "events.csv",
+   "sublabel": "one row per hit",
+   "sources": [
+    {
+     "path": "lib/rules.sh",
+     "line": 46,
+     "end_line": 56
+    }
+   ],
+   "lane": "store",
+   "col": 4
+  }
+ ],
+ "edges": [
+  {
+   "id": "a",
+   "from": "trigger",
+   "to": "lock",
+   "variant": "emphasis"
+  },
+  {
+   "id": "b",
+   "from": "lock",
+   "to": "collect",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c",
+   "from": "collect",
+   "to": "log",
+   "variant": "emphasis"
+  },
+  {
+   "id": "d",
+   "from": "log",
+   "to": "rules",
+   "variant": "emphasis"
+  },
+  {
+   "id": "e",
+   "from": "rules",
+   "to": "finish",
+   "variant": "emphasis"
+  },
+  {
+   "id": "f",
+   "from": "rules",
+   "to": "cool",
+   "label": "broken"
+  },
+  {
+   "id": "g",
+   "from": "cool",
+   "to": "send",
+   "label": "yes"
+  },
+  {
+   "id": "h",
+   "from": "rules",
+   "to": "events",
+   "label": "log"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Two samples needed",
+   "items": [
+    "High CPU, zombie and leftover rules fire only when seen twice in a row",
+    "Memory, swap, RAM hog and disk fire at once"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Cool-down",
+   "items": [
+    "Still cooling down: the event is logged, no message",
+    "Cool-down starts only after a successful send, so a failed send is retried"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "Wrap up",
+   "items": [
+    "Daily report once, after DAILY_REPORT_HOUR",
+    "Heartbeat ping if a URL is set",
+    "Logs trimmed past 100000 lines"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,247 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "snitchd: leftover alert to confirmed kill",
+  "output": "docs/diagrams/telegram-kill-button.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "repository": {
+   "url": "git@github.com:rakibulx33/Snitchd.git",
+   "revision": "56cf5422e77e6910dca9bb50f3c6ebc3e416582e",
+   "link_mode": "local-only"
+  }
+ },
+ "participants": [
+  {
+   "id": "sampler",
+   "type": "backend",
+   "label": "Sampler",
+   "sublabel": "from cron",
+   "sources": [
+    {
+     "path": "lib/rules.sh",
+     "line": 160,
+     "end_line": 184
+    },
+    {
+     "path": "lib/buttons.sh",
+     "line": 22,
+     "end_line": 33
+    }
+   ]
+  },
+  {
+   "id": "state",
+   "type": "database",
+   "label": "State folder",
+   "sublabel": "actions/",
+   "sources": [
+    {
+     "path": "lib/buttons.sh",
+     "line": 10,
+     "end_line": 20
+    }
+   ]
+  },
+  {
+   "id": "tg",
+   "type": "external",
+   "label": "Telegram",
+   "sublabel": "Bot API",
+   "sources": [
+    {
+     "path": "lib/notify.sh",
+     "line": 16,
+     "end_line": 25
+    }
+   ]
+  },
+  {
+   "id": "you",
+   "type": "external",
+   "label": "You",
+   "sublabel": "private chat",
+   "sources": [
+    {
+     "path": "lib/buttons.sh",
+     "line": 46,
+     "end_line": 49
+    }
+   ]
+  },
+  {
+   "id": "bot",
+   "type": "security",
+   "label": "Bot service",
+   "sublabel": "snitchd bot",
+   "sources": [
+    {
+     "path": "lib/tgbot.sh",
+     "line": 96,
+     "end_line": 139
+    },
+    {
+     "path": "lib/buttons.sh",
+     "line": 46,
+     "end_line": 79
+    }
+   ]
+  },
+  {
+   "id": "proc",
+   "type": "external",
+   "label": "Process",
+   "sublabel": "leftover",
+   "sources": [
+    {
+     "path": "lib/buttons.sh",
+     "line": 84,
+     "end_line": 96
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "from": 150,
+   "to": 270,
+   "label": "Alert"
+  },
+  {
+   "from": 292,
+   "to": 480,
+   "label": "First press"
+  },
+  {
+   "from": 502,
+   "to": 690,
+   "label": "Confirmed"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "sampler",
+   "to": "state",
+   "y": 180,
+   "label": "save button tokens",
+   "variant": "default"
+  },
+  {
+   "id": "m2",
+   "from": "sampler",
+   "to": "tg",
+   "y": 215,
+   "label": "alert + Pause / Kill / Keep",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m3",
+   "from": "tg",
+   "to": "you",
+   "y": 250,
+   "label": "LEFTOVER PROCESS",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m4",
+   "from": "you",
+   "to": "tg",
+   "y": 320,
+   "label": "press Kill",
+   "variant": "security"
+  },
+  {
+   "id": "m5",
+   "from": "tg",
+   "to": "bot",
+   "y": 355,
+   "label": "token (long poll)",
+   "variant": "security"
+  },
+  {
+   "id": "m6",
+   "from": "bot",
+   "to": "state",
+   "y": 390,
+   "label": "use up token",
+   "variant": "default"
+  },
+  {
+   "id": "m7",
+   "from": "bot",
+   "to": "tg",
+   "y": 425,
+   "label": "Really kill? Yes / No",
+   "variant": "return"
+  },
+  {
+   "id": "m8",
+   "from": "tg",
+   "to": "you",
+   "y": 460,
+   "label": "show question",
+   "variant": "return"
+  },
+  {
+   "id": "m9",
+   "from": "you",
+   "to": "tg",
+   "y": 530,
+   "label": "press Yes",
+   "variant": "security"
+  },
+  {
+   "id": "m10",
+   "from": "tg",
+   "to": "bot",
+   "y": 565,
+   "label": "new token",
+   "variant": "security"
+  },
+  {
+   "id": "m11",
+   "from": "bot",
+   "to": "proc",
+   "y": 600,
+   "label": "SIGTERM",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m12",
+   "from": "bot",
+   "to": "state",
+   "y": 635,
+   "label": "log to events.csv",
+   "variant": "dashed"
+  },
+  {
+   "id": "m13",
+   "from": "bot",
+   "to": "tg",
+   "y": 670,
+   "label": "gone, or Force kill?",
+   "variant": "return"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "When it fires",
+   "items": [
+    "Leftover from a closed terminal, above CPU or memory limit, two samples in a row",
+    "Buttons only while the bot service runs; otherwise the text shows commands"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Guards",
+   "items": [
+    "Token is random, single use, expires after one hour",
+    "Process start time is rechecked, so a reused PID is never signalled",
+    "PID 1, zombies and other users' processes are refused"
+   ]
+  }
+ ]
+}
