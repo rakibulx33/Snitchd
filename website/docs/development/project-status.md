@@ -1,0 +1,59 @@
+---
+description: The current SnitchD version, what changed across releases, and where future plans would be recorded.
+---
+
+# Project Status
+
+## Current version
+
+**SnitchD 2.1.0** (`snitchd --version` prints `snitchd 2.1.0`). This documentation was verified against that version.
+
+## Release history
+
+From the repository's `CHANGELOG.md`:
+
+### 2.1.0
+
+Mostly fixes and polish on the terminal dashboard:
+
+- The highlighted card in the Processes boxes now matches the process that `k`, `z` and `Enter` act on.
+- The status banner accounts for large processes and full disks, and no longer says "healthy" with sampling off.
+- A frozen screen offers `SIGKILL`; cursor, narrow-terminal and key-hint fixes; "Dead" is now "Disk wait".
+- The dashboard says Pause / Resume and Freeze.
+- History groups repeated alerts; table rows are clickable; Esc cancels a search.
+- Fixes: an email address starting with `-` could be read by `msmtp` as an option; the state folder could be readable by other users if `kill` or `pause` ran before the first sample; keys typed before the `SIGKILL` question could answer it.
+- Docs: screenshots of every main screen and three architecture diagrams.
+
+### 2.0.0
+
+**Breaking:** the web dashboard was removed; `snitchd dashboard` opens the terminal dashboard.
+
+- New terminal dashboard with tabs, arrow-key navigation, process details and editable settings; much faster process reading.
+- New alerts: disk almost full, leftover processes, stopped sampling; optional heartbeat URL.
+- Pause and resume; Telegram alerts with action buttons.
+- New settings: `DISK_USED_MAX_PCT`, `LEFTOVER_CPU_PCT`, `LEFTOVER_RSS_MB`, `HEARTBEAT_URL`.
+- Fixes: a quote in a process name broke the CSV history; a reused PID could be killed; the installer added a cron job beside the systemd timer; uninstall failed without `crontab`.
+
+### 1.0.0
+
+First release: memory, CPU and process monitoring from `/proc`; CSV history; alert rules with cool-down; Telegram and email alerts; daily report; Telegram control; automatic log trimming; `install.sh` and `uninstall.sh`.
+
+## Future development
+
+The repository does **not** publish a roadmap, so none is claimed here. Planned or requested work, if any, is tracked in the repository's issues and pull requests: <https://github.com/rakibulx33/Snitchd/issues>.
+
+## Quality status
+
+| Check | Status |
+| --- | --- |
+| Test suite (`make test`) | 15 suites, all passing when run for this documentation. |
+| Lint (`make lint`) | Run by CI on every pull request. |
+| Continuous integration | `.github/workflows/ci.yml` runs lint and tests. |
+
+## Keeping up to date
+
+```bash
+cd Snitchd && git pull && ./install.sh
+```
+
+Your config is kept. Read `CHANGELOG.md` for what changed.

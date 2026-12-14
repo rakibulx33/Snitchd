@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rakibulx33.github.io/Snitchd/sitemap.xml

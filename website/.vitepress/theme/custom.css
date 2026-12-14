@@ -1,0 +1,183 @@
+/* SnitchD design system: dark developer-tool look, electric purple accent, cyan details. */
+
+:root {
+  --snitchd-bg: #08080c;
+  --snitchd-secondary: #101016;
+  --snitchd-card: #13131b;
+  --snitchd-primary: #8b35ff;
+  --snitchd-accent: #b45cff;
+  --snitchd-cyan: #28d9e8;
+  --snitchd-text: #f5f5f7;
+  --snitchd-muted: #9696a5;
+  --snitchd-border: #292333;
+  --snitchd-terminal-bg: #0a0a10;
+  --snitchd-ok: #3ddc84;
+  --snitchd-warn: #ffb84d;
+  --snitchd-bad: #ff5c6c;
+
+  --vp-font-family-base: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---- dark (default) ---- */
+.dark {
+  --vp-c-bg: var(--snitchd-bg);
+  --vp-c-bg-alt: var(--snitchd-secondary);
+  --vp-c-bg-elv: var(--snitchd-card);
+  --vp-c-bg-soft: var(--snitchd-card);
+  --vp-c-text-1: var(--snitchd-text);
+  --vp-c-text-2: var(--snitchd-muted);
+  --vp-c-text-3: #6e6e7d;
+  --vp-c-divider: var(--snitchd-border);
+  --vp-c-gutter: #15121c;
+  --vp-c-border: var(--snitchd-border);
+
+  --vp-c-brand-1: #b45cff;
+  --vp-c-brand-2: #9d45ff;
+  --vp-c-brand-3: var(--snitchd-primary);
+  --vp-c-brand-soft: rgba(139, 53, 255, 0.16);
+
+  --vp-code-block-bg: var(--snitchd-terminal-bg);
+  --vp-code-bg: rgba(139, 53, 255, 0.14);
+  --vp-code-color: #d9b8ff;
+  --vp-sidebar-bg-color: var(--snitchd-secondary);
+  --vp-nav-bg-color: rgba(8, 8, 12, 0.82);
+  --vp-c-default-soft: rgba(255, 255, 255, 0.05);
+}
+
+/* ---- light (toggle) ---- */
+:root:not(.dark) {
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f6f4fb;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #f3f0fa;
+  --vp-c-text-1: #17151f;
+  --vp-c-text-2: #55536a;
+  --vp-c-text-3: #76748a;
+  --vp-c-divider: #e3deef;
+  --vp-c-brand-1: #6f1fe0;
+  --vp-c-brand-2: #7f2df5;
+  --vp-c-brand-3: #8b35ff;
+  --vp-c-brand-soft: rgba(139, 53, 255, 0.1);
+  --vp-code-block-bg: #0e0e15;
+  --vp-code-bg: rgba(139, 53, 255, 0.09);
+  --vp-code-color: #5b16b8;
+  --snitchd-terminal-bg: #0e0e15;
+  --snitchd-card: #ffffff;
+  --snitchd-border: #e3deef;
+  --snitchd-muted: #55536a;
+  --snitchd-text: #17151f;
+  --snitchd-secondary: #f6f4fb;
+}
+
+/* Buttons used by VitePress itself */
+:root {
+  --vp-button-brand-bg: var(--snitchd-primary);
+  --vp-button-brand-hover-bg: #9d45ff;
+  --vp-button-brand-active-bg: #7a2bff;
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #fff;
+}
+
+/* ---- navigation ---- */
+.VPNav .VPNavBar:not(.has-sidebar):not(.home.top) {
+  background-color: var(--vp-nav-bg-color, var(--vp-c-bg));
+}
+.VPNavBar .divider-line {
+  background: var(--vp-c-divider);
+}
+.VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.VPNavBarTitle .logo {
+  height: 28px;
+}
+
+/* ---- docs content ---- */
+.vp-doc h1 {
+  letter-spacing: -0.02em;
+}
+.vp-doc h2 {
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 28px;
+  letter-spacing: -0.01em;
+}
+.vp-doc a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.vp-doc table {
+  display: table;
+  width: 100%;
+  font-size: 14px;
+}
+.vp-doc th {
+  background: var(--vp-c-bg-alt);
+}
+.vp-doc :not(pre) > code {
+  border-radius: 5px;
+}
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+}
+.vp-doc .custom-block {
+  border-radius: 10px;
+}
+.vp-doc img {
+  max-width: 100%;
+  height: auto;
+}
+.vp-doc .page-lead {
+  font-size: 18px;
+  line-height: 1.7;
+  color: var(--vp-c-text-2);
+  margin: 0 0 24px;
+}
+
+/* Mobile: code blocks scroll inside themselves, the page never scrolls sideways. */
+@media (max-width: 640px) {
+  .vp-doc div[class*='language-'] {
+    margin-left: -24px;
+    margin-right: -24px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+html,
+body {
+  overflow-x: clip;
+}
+
+/* ---- focus ring ---- */
+:focus-visible {
+  outline: 2px solid var(--snitchd-cyan);
+  outline-offset: 2px;
+}
+
+/* ---- landing page container ---- */
+.landing-page .VPContent,
+.landing-page .VPPage {
+  padding-top: 0;
+}
+.landing-page .VPFooter {
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/* Reduced motion: no ambient animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
