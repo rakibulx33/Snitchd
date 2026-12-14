@@ -109,7 +109,7 @@ cpu_snapshot_procs() {
     comm=${comm//[[:cntrl:]]/ }   # a process picks its own name: no tabs, newlines or escape codes
     rest=${line##*) }
     read -r -a f <<< "$rest"
-    [ -n "${f[11]:-}" ] && [ -n "${f[12]:-}" ] || continue
+    if [ -z "${f[11]:-}" ] || [ -z "${f[12]:-}" ]; then continue; fi
     printf '%s\t%s\t%s\n' "$pid" "$(( f[11] + f[12] ))" "$comm"
   done
 }

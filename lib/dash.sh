@@ -79,6 +79,23 @@ dash_spark() {
     $c ~ /^[0-9.]+$/ { i = int($c * n / 100) + 1; printf "%s", ch[i > n ? n : i] }'
 }
 
+# dash_push_spark VAR PERCENT: keep a short rolling sparkline from live samples.
+dash_push_spark() {
+  local name=$1 value=${2:-0} n=${#D_SPARK_ARR[@]} idx chart
+  [ "$n" -gt 0 ] || return 0
+  [ "$value" -ge 0 ] || value=0
+  [ "$value" -le 100 ] || value=100
+  idx=$((value * (n - 1) / 100))
+  chart=${!name:-}
+  if [ -z "$chart" ]; then
+    for ((idx = 0; idx < 8; idx++)); do chart+="${D_SPARK_ARR[$((value * (n - 1) / 100))]}"; done
+  else
+    chart+="${D_SPARK_ARR[idx]}"
+  fi
+  [ "${#chart}" -le 10 ] || chart=${chart: -10}
+  printf -v "$name" '%s' "$chart"
+}
+
 # dash_slow: what rarely changes, read every 15th refresh and after an action
 dash_slow() {
   if sampling_on; then D_SAMPLING=on; else D_SAMPLING=off; fi
@@ -124,14 +141,16 @@ dash_collect() {
   D_TEMP=$(dash_read_temp)
   # the slow-changing things: every 15th refresh
   if [ $((D_TICK % 15)) -eq 0 ]; then
-    D_SPARK_CPU=$(dash_spark "$STATE_DIR/cpu.csv" 2)
-    D_SPARK_RAM=$(awk -F, 'NR > 1 { print "," 100 - $5 }' <(tail -n 20 "$STATE_DIR/memory.csv" 2>/dev/null) | dash_spark /dev/stdin 2)
+    [ -n "$D_SPARK_CPU" ] || D_SPARK_CPU=$(dash_spark "$STATE_DIR/cpu.csv" 2)
+    [ -n "$D_SPARK_RAM" ] || D_SPARK_RAM=$(awk -F, 'NR > 1 { print "," 100 - $5 }' <(tail -n 20 "$STATE_DIR/memory.csv" 2>/dev/null) | dash_spark /dev/stdin 2)
     dash_slow
   fi
   D_TICK=$((D_TICK + 1))
   dash_view
   dash_alert
   dash_set_targets
+  dash_push_spark D_SPARK_CPU "$((D_TGT_CPU / 10))"
+  dash_push_spark D_SPARK_RAM "$((D_TGT_RAM / 10))"
   [ "$D_LIVE" = 1 ] || dash_anim_snap
 }
 
@@ -663,7 +682,7 @@ dash_mouse() {
   [ "${btn:-}" = 0 ] && [ "${typ:-}" = M ] || return 0
   for hit in "${D_HITS[@]}"; do
     IFS=':' read -r hrow hc1 hc2 act arg <<< "$hit"
-    [ "$row" = "$hrow" ] && [ "$col" -ge "$hc1" ] && [ "$col" -le "$hc2" ] || continue
+    if [ "$row" != "$hrow" ] || [ "$col" -lt "$hc1" ] || [ "$col" -gt "$hc2" ]; then continue; fi
     case "$act" in
       ask) dash_answer "$arg" ;;
       tab) dash_key "$arg" ;;

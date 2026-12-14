@@ -47,7 +47,10 @@ bot_callback() {
   local chat="$1" type="$2" token="$3" file pid start action expiry comm out
   [ "$chat" = "$TELEGRAM_CHAT_ID" ] && [ "$type" = private ] || return 0
   file="$STATE_DIR/actions/$token"
-  [[ "$token" =~ ^[0-9a-f]{16}$ ]] && [ -f "$file" ] || { bot_reply "That button has expired or was already used."; return; }
+  if [[ ! "$token" =~ ^[0-9a-f]{16}$ ]] || [ ! -f "$file" ]; then
+    bot_reply "That button has expired or was already used."
+    return
+  fi
   read -r pid start action expiry < "$file"
   rm -f "$file"
   [ "$(date +%s)" -le "$expiry" ] || { bot_reply "That button has expired."; return; }

@@ -65,23 +65,25 @@ dash_build_logo() {
   )
   D_LOGO_W=60
   D_LOGO=()
-  local i j line ch out mode prev=""
+  local i j line ch out mode prev="" row_fg row_sh
   for ((i = 0; i < 6; i++)); do
     if [ -z "$C_LOGO_FG" ]; then
       D_LOGO+=("${raw[i]}")
       continue
     fi
+    row_fg=${D_LOGO_FG_PAL[i]:-$C_LOGO_FG}
+    row_sh=${D_LOGO_SH_PAL[i]:-$C_LOGO_SH}
     line=${raw[i]} out="" prev=""
     for ((j = 0; j < ${#line}; j++)); do
       ch=${line:j:1}
       case "$ch" in
-        "█") mode=fg ;;
+        "█") mode="fg" ;;
         " ") mode=sp ;;
-        *)   mode=sh ;;
+        *)   mode="sh" ;;
       esac
       if [ "$mode" != "$prev" ]; then
         [ -z "$prev" ] || [ "$prev" = sp ] || out+="$C_0"
-        case "$mode" in fg) out+="$C_LOGO_FG" ;; sh) out+="$C_LOGO_SH" ;; esac
+        case "$mode" in fg) out+="$row_fg" ;; sh) out+="$row_sh" ;; esac
         prev=$mode
       fi
       out+=$ch
@@ -111,6 +113,8 @@ dash_view_init() {
     C_BOX="" C_TITLE="" C_LOGO_FG="" C_LOGO_SH="" C_LIVE="" C_KILL="" C_SLEEP="" C_WAKE="" C_SUB="" C_VAL=""
     C_G1="" C_G2="" C_G3="" C_G4="" C_CPU1="" C_CPU2="" C_SPK=""
     C_QR="" C_QS="" C_QI="" C_QTZ="" C_QSEL=""
+    D_LOGO_FG_PAL=("" "" "" "" "" "")
+    D_LOGO_SH_PAL=("" "" "" "" "" "")
   else
     C_0=$'\e[0m'
     C_T=$'\e[1;36m'
@@ -126,8 +130,10 @@ dash_view_init() {
     C_ASK=$'\e[1;30;43m'
     C_BOX=$'\e[38;5;240m'
     C_TITLE=$'\e[1;97m'
-    C_LOGO_FG=$'\e[1;38;5;135m'
-    C_LOGO_SH=$'\e[38;5;44m'
+    C_LOGO_FG=$'\e[1;38;5;51m'
+    C_LOGO_SH=$'\e[1;38;5;87m'
+    D_LOGO_FG_PAL=($'\e[1;38;5;51m' $'\e[1;38;5;45m' $'\e[1;38;5;81m' $'\e[1;38;5;141m' $'\e[1;38;5;171m' $'\e[1;38;5;201m')
+    D_LOGO_SH_PAL=($'\e[38;5;87m' $'\e[38;5;81m' $'\e[38;5;147m' $'\e[38;5;177m' $'\e[38;5;213m' $'\e[38;5;207m')
     C_LIVE=$'\e[1;38;5;197m'
     C_KILL=$'\e[1;38;5;208m'
     C_SLEEP=$'\e[1;38;5;43m'
@@ -146,7 +152,7 @@ dash_view_init() {
     C_QI=$'\e[38;5;135m'
     C_QTZ=$'\e[38;5;208m'
     C_QSEL=$'\e[1;38;5;87m'
-    D_LIVE_PAL=($'\e[1;38;5;197m' $'\e[1;38;5;198m' $'\e[1;38;5;205m' $'\e[1;38;5;212m' $'\e[1;38;5;205m' $'\e[1;38;5;198m')
+    D_LIVE_PAL=($'\e[38;5;52m' $'\e[38;5;88m' $'\e[38;5;124m' $'\e[1;38;5;196m' $'\e[1;38;5;202m' $'\e[1;38;5;160m')
   fi
   if [ -z "$C_LIVE" ]; then D_LIVE_PAL=("" "" "" "" "" ""); fi
   read -r -a D_SPARK_ARR <<< "$D_SPARKS"
@@ -233,6 +239,8 @@ neon_bar() {
     if [ "$i" -lt "$full_n" ] || { [ "$i" = "$full_n" ] && [ "$rem_sub" -gt 0 ]; }; then
       if [ "$style" = cpu ]; then
         if [ "$i" -lt $((w / 2)) ]; then col=$C_CPU1; else col=$C_CPU2; fi
+      elif [ "$style" = temp ]; then
+        if [ "$i" -lt $((w / 2)) ]; then col=$C_WARN; else col=$C_ALERT; fi
       else
         if [ "$i" -lt $((w * 3 / 10)) ]; then col=$C_G1
         elif [ "$i" -lt $((w * 6 / 10)) ]; then col=$C_G2
@@ -310,13 +318,22 @@ text_lines() {
 # ---------------------------------------------------------------- header, banner, alert, tabs
 
 draw_header() {
-  local now_t right_len dash_len ver="${VERSION:-2.0.0}" badge hrs live_col
+  local now_t right_len dash_len ver="${VERSION:-2.0.0}" badge hrs live_col badge_col pulse_open="" pulse_close=""
   if [ -n "${SNITCHD_DASH_TIME:-}" ]; then now_t=$SNITCHD_DASH_TIME
   else printf -v now_t '%(%I:%M:%S %p)T' -1; fi
   live_col=${D_LIVE_PAL[$((${D_ANIM_TICK:-0} % ${#D_LIVE_PAL[@]}))]:-$C_LIVE}
   if [ "$D_PAUSED" = 1 ]; then badge="PAUSED"; else badge="LIVE"; fi
+  badge_col=$live_col
+  [ "$D_PAUSED" = 0 ] || badge_col=$C_WARN
+  if [ "$D_PAUSED" = 0 ]; then
+    case $((${D_ANIM_TICK:-0} % 6)) in
+      0) pulse_open="("; pulse_close=")" ;;
+      1|5) pulse_open="(("; pulse_close="))" ;;
+      *) pulse_open="((("; pulse_close=")))" ;;
+    esac
+  fi
   if [ "$D_W" -lt 92 ]; then
-    local right="[ $D_DOT $badge ] $D_HOST ${D_HR} $now_t"
+    local right="${pulse_open}[ $D_DOT $badge ]${pulse_close} $D_HOST ${D_HR} $now_t"
     dash_len=$((D_W - 8 - 7 - ${#ver} - ${#right}))
     [ "$dash_len" -ge 1 ] || dash_len=1
     hr_var "$dash_len" hrs
@@ -324,10 +341,10 @@ draw_header() {
     seg "SNITCHD" "$C_TITLE"
     seg " v$ver " "$C_SUB"
     seg "$hrs " "$C_BOX"
-    seg "[ " "$C_BOX"
+    seg "${pulse_open}[ " "$badge_col"
     seg "$D_DOT " "$([ "$D_PAUSED" = 1 ] && printf '%s' "$C_WARN" || printf '%s' "$live_col")"
     seg "$badge" "$C_TITLE"
-    seg " ] " "$C_BOX"
+    seg " ]$pulse_close " "$badge_col"
     seg_cap $((D_W - 2)) "$D_HOST ${D_HR} $now_t" "$C_SUB"
     pad_to $((D_W - 1))
     seg "$D_TR" "$C_BOX"
@@ -335,7 +352,7 @@ draw_header() {
     return 0
   fi
   local left="SNITCHD // Terminal Monitor v$ver"
-  local right="[ $D_DOT $badge ] ${D_HR}${D_HR} $D_HOST ${D_HR}${D_HR} $now_t"
+  local right="${pulse_open}[ $D_DOT $badge ]${pulse_close} ${D_HR}${D_HR} $D_HOST ${D_HR}${D_HR} $now_t"
   right_len=${#right}
   dash_len=$((D_W - 8 - ${#left} - right_len))
   [ "$dash_len" -ge 1 ] || dash_len=1
@@ -344,10 +361,10 @@ draw_header() {
   seg "SNITCHD" "$C_TITLE"
   seg " // Terminal Monitor v$ver " "$C_SUB"
   seg "$hrs " "$C_BOX"
-  seg "[ " "$C_BOX"
+  seg "${pulse_open}[ " "$badge_col"
   seg "$D_DOT " "$([ "$D_PAUSED" = 1 ] && printf '%s' "$C_WARN" || printf '%s' "$live_col")"
   seg "$badge" "$C_TITLE"
-  seg " ] " "$C_BOX"
+  seg " ]$pulse_close " "$badge_col"
   seg "${D_HR}${D_HR} " "$C_BOX"
   seg "$D_HOST" "$C_SUB"
   seg " ${D_HR}${D_HR} " "$C_BOX"
@@ -365,6 +382,11 @@ draw_banner() {
       D_N=$((D_N + 2 + D_LOGO_W))
       endl
     done
+    seg "  — Automated Process Watchdog" "$C_SUB"
+    endl
+  elif [ "$D_VIEW" = main ]; then
+    seg "  SNITCHD — Automated Process Watchdog" "$C_SUB"
+    endl
   fi
   local up=${D_UP%.*} d h m up_str
   up=${up:-0}
@@ -472,6 +494,9 @@ draw_cards() {
   [ "$bar_w1" -le 20 ] || bar_w1=20
   [ "$bar_w2" -ge 6 ] || bar_w2=6
   [ "$bar_w2" -le 18 ] || bar_w2=18
+  local temp_pct=0
+  if [[ "$D_TEMP" =~ ^[0-9]+$ ]]; then temp_pct=$((D_TEMP * 10)); fi
+  [ "$temp_pct" -le 1000 ] || temp_pct=1000
 
   # Row 0: card top borders
   local t1="SYSTEM OVERVIEW" t2="MEMORY & SWAP" t3="CPU & PROCESS STATES"
@@ -485,19 +510,21 @@ draw_cards() {
   # Row 1
   seg "${D_VL} " "$C_BOX"; seg_cap $((c1 - 1)) "Hostname : " "$C_SUB"; seg_cap $((c1 - 1)) "$D_HOST" "$C_VAL"; pad_to $((c1 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c2 - 1)) "RAM  : " "$C_WARN"; seg_cap $((c2 - 1)) "$ram_str" "$C_VAL"
-  neon_bar $((c2 - 1)) "$ram10" "$bar_w1" ram
+  seg_cap $((c2 - 1)) "[" "$C_DIM"; neon_bar $((c2 - 1)) "$ram10" "$bar_w1" ram; seg_cap $((c2 - 1)) "]" "$C_DIM"
   seg_cap $((c2 - 1)) " ${used_g}G" "$C_G2"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "CPU Utilisation: " "$C_SUB"; seg_cap $((c3 - 1)) "$cpu_str" "$C_VAL"
-  neon_bar $((c3 - 1)) "$cpu10" "$bar_w2" cpu
+  seg_cap $((c3 - 1)) "[" "$C_DIM"; neon_bar $((c3 - 1)) "$cpu10" "$bar_w2" cpu; seg_cap $((c3 - 1)) "]" "$C_DIM"
   pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
   # Row 2
   seg "${D_VL} " "$C_BOX"; seg_cap $((c1 - 1)) "Uptime   : " "$C_SUB"; seg_cap $((c1 - 1)) "$up_long" "$C_VAL"; pad_to $((c1 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c2 - 1)) "Swap : " "$C_WARN"; seg_cap $((c2 - 1)) "$swap_str" "$C_VAL"
-  neon_bar $((c2 - 1)) "$swap10" "$bar_w1" swap
+  seg_cap $((c2 - 1)) "[" "$C_DIM"; neon_bar $((c2 - 1)) "$swap10" "$bar_w1" ram; seg_cap $((c2 - 1)) "]" "$C_DIM"
   seg_cap $((c2 - 1)) " ${swu_g}G" "$C_G2"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
-  seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "CPU Cores      : " "$C_SUB"; seg_cap $((c3 - 1)) "$D_CORES" "$C_VAL"; pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
+  seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "CPU Cores      : " "$C_SUB"; seg_cap $((c3 - 1)) "$D_CORES" "$C_VAL"
+  [ -z "$D_SPARK_CPU" ] || { seg "  " "$C_SUB"; seg_cap $((c3 - 1)) "${D_SPARK_CPU: -10}" "$C_SPK"; }
+  pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
   # Row 3
@@ -527,7 +554,11 @@ draw_cards() {
   [ "$temp_str" = "n/a" ] || temp_str="${temp_str}${D_DEG}"
   seg "${D_VL} " "$C_BOX"; seg_cap $((c1 - 1)) "Threads  : " "$C_SUB"; seg_cap $((c1 - 1)) "$D_RUNNABLE / $D_THREADS runnable" "$C_VAL"; pad_to $((c1 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c2 - 1)) "Swap Total    : " "$C_SUB"; seg_cap $((c2 - 1)) "${swt_g} GiB" "$C_VAL"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
-  seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "Temperature    : " "$C_SUB"; seg_cap $((c3 - 1)) "$temp_str" "$C_VAL"; pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
+  seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "Temperature    : " "$C_SUB"; seg_cap $((c3 - 1)) "$temp_str" "$C_VAL"
+  if [[ "$D_TEMP" =~ ^[0-9]+$ ]] && [ "$D_W" -ge 120 ]; then
+    seg_cap $((c3 - 1)) " [" "$C_DIM"; neon_bar $((c3 - 1)) "$temp_pct" 10 temp; seg_cap $((c3 - 1)) "]" "$C_DIM"
+  fi
+  pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
   # Row 6: card bottom borders
