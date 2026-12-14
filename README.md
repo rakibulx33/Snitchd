@@ -1,6 +1,25 @@
 # snitchd
 
-A lightweight Linux process and resource watchdog written in Bash. `snitchd` reads kernel statistics directly from `/proc` (without relying on `ps`, `top`, `free`, `pgrep`, or `vmstat`), logs history to CSV files, alerts on memory/CPU/zombie issues via Telegram or email, sends a daily summary report, and includes a live terminal dashboard.
+[![ci](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml/badge.svg)](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml)
+
+A lightweight Linux process and resource watchdog written in Bash. It samples your machine every few minutes,
+warns you on Telegram or email when memory, CPU, disk or processes go wrong, and gives you a terminal
+dashboard to look around and act. It reads the kernel directly from `/proc`, without `ps`, `top` or `free`.
+
+![snitchd live dashboard: system overview, memory and CPU meters, top memory and CPU processes](docs/images/live.png)
+
+*The screenshots use invented demo data.*
+
+## Quick start
+
+```bash
+git clone https://github.com/rakibulx33/Snitchd.git
+cd Snitchd
+./install.sh          # copies the program, creates the config, adds the cron job
+snitchd dashboard     # look around
+```
+
+If `snitchd` is not found, see [Installation](#installation).
 
 ## Features
 
@@ -21,6 +40,14 @@ snitchd dashboard
 
 Screens: **F1 Live**, **F2 History**, **F3 Processes**, **F4 Settings**, **F5 Control**, plus **Report** (`6`) and **Help** (`h`). Live shows side-by-side memory and CPU tables, and Processes shows state boxes, on terminals of at least 112x24; smaller ones show one table.
 
+**Processes** groups every process by state. Zombies, paused and disk-wait processes stand out:
+
+![Processes screen: boxes for running, sleeping, idle and stopped or zombie processes](docs/images/processes.png)
+
+**History** lists what snitchd noticed, newest first, with repeats grouped:
+
+![History screen: a list of alerts with time, rule, process and detail](docs/images/history.png)
+
 | Key | What it does |
 | --- | --- |
 | `F1`-`F5` or `1`-`5`, `←` `→`, Tab | change screen (in state boxes: Tab changes box) |
@@ -28,15 +55,17 @@ Screens: **F1 Live**, **F2 History**, **F3 Processes**, **F4 Settings**, **F5 Co
 | Enter | process details / change a setting / run an action |
 | `k` | kill (asks first; `SIGKILL` only if `SIGTERM` was ignored and you agree) |
 | `z` | pause or resume the selected process |
-| `s` / `f` / `/` | sort / filter (all, mine, zombies, orphans, paused) / search (Esc cancels) |
+| `s` | sort by CPU, memory, PID or name (not on the side-by-side Live screen) |
+| `f` / `/` | filter (all, mine, zombies, orphans, paused) / search by name (Esc cancels) |
 | `v` | Processes: state boxes or table |
 | `p` or `F6` | freeze the screen |
 | `F7` | refresh now |
-| `q`, Esc | back; `q` on Live quits |
+| `h` or `?` | help |
+| `q`, Esc | back; `q` on Live quits, Esc on Live clears search and filter |
 
 The mouse works on tabs, rows, cards, `[KILL]`, `[PAUSE]` / `[RESUME]` and Yes / No.
 
-Every setting can be changed on the Settings screen: Enter opens a number, `←` `→` change it (or type it), Enter saves, Esc cancels; Space switches on/off; `r` restores the default. Secrets are typed hidden and never shown. The Actions screen switches sampling and Telegram control on or off, takes a sample, sends a test alert or the report, resumes paused processes and checks the watchdog.
+Every setting can be changed on the Settings screen: Enter opens a number, `←` `→` change it (or type it), Enter saves, Esc cancels; Space switches on/off; `r` restores the default. Secrets are typed hidden and never shown. The Control screen switches sampling and Telegram control on or off, takes a sample, sends a test alert or the report, resumes paused processes and checks the watchdog.
 
 ## Requirements
 
@@ -54,15 +83,7 @@ sudo apt install msmtp
 
 ## Installation
 
-1. Clone the repository and run the installer:
-
-```bash
-git clone https://github.com/rakibulx33/Snitchd.git
-cd Snitchd
-./install.sh
-```
-
-`./install.sh` will:
+1. Run the installer from the cloned folder (see [Quick start](#quick-start)). `./install.sh` will:
 - Copy `bin/`, `lib/`, `c/`, `config/`, `systemd/`, and `scripts/` to `~/.local/share/snitchd`
 - Link `~/.local/bin/snitchd`
 - Compile the C demo programs (`zombie_maker`, `orphan_maker`, `cpu_burner`) if `gcc` is installed
@@ -169,7 +190,7 @@ On a server, also run `loginctl enable-linger`, otherwise the bot stops when you
 | `snitchd config get` | Show the current settings |
 | `snitchd config set KEY` | Change one setting (the value is read from standard input) |
 | `snitchd bot [install\|uninstall]` | Run Telegram control, or turn its background service on or off |
-| `snitchd --version` | Print the version |
+| `snitchd --help` / `--version` | Show the command list / the version |
 
 ## State & CSV Logs
 
@@ -186,6 +207,26 @@ All runtime data is written under `~/.local/state/snitchd/`:
 - `last_report` — `YYYY-MM-DD` date of the last sent daily report
 
 A CSV file or `cron.log` that grows 10% past 100000 lines is trimmed back to its newest 100000. To change the limit, add `SNITCHD_LOG_MAX_ROWS=50000` to the config file.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| No new samples, or "sampling is off" | `snitchd health`, then `crontab -l` (there should be one `snitchd-sample` line). Errors land in `~/.local/state/snitchd/cron.log`. `snitchd install` adds the job again. |
+| No alerts arrive | `snitchd test-alert`. Check the token and chat id in the config, and that you sent your bot a message first. |
+| The bot does not answer | `systemctl --user status snitchd-bot` and `journalctl --user -u snitchd-bot`. It only answers your own private chat. |
+| `snitchd` refuses to start | The config is readable by others: `chmod 600 ~/.config/snitchd/snitchd.conf`. |
+| "window too small" | The dashboard needs 60x16. Side-by-side cards need 112x24, the big logo 36 rows. |
+| Colours or symbols look wrong | Use a UTF-8 locale for the symbols; set `NO_COLOR=1` for plain text. |
+
+## Security
+
+- Nothing is killed or paused automatically. Every action is yours, and `SIGKILL` is only used after `SIGTERM` was ignored and you agree.
+- The config file holds the Telegram token: permissions `600`, never in git, never passed as a command-line argument.
+- The bot answers only the configured private chat. `/kill` needs a one-time confirm code, alert buttons work once and expire, and a process's start time is checked again before any signal.
+- Logs in `~/.local/state/snitchd/` are private to your user.
+- Alert text (host and process names) is passed to `curl` as an argument, so other users on the same machine could see it while it is being sent.
+- `snitchd` runs as your user and never needs `sudo`.
 
 ## Testing & Demos
 

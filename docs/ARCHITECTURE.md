@@ -24,7 +24,7 @@
 1. cron (or the systemd timer) runs `snitchd sample`.
 2. A `flock` lock makes sure two samples never overlap.
 3. The collectors run; one row is appended to `memory.csv`, `cpu.csv` and `procs.csv`.
-4. The rules are checked (low memory, swap, high CPU, large process, zombie). A broken rule adds a row to
+4. The rules are checked (low memory, swap, high CPU, large process, full disk, zombie, leftover process). A broken rule adds a row to
    `events.csv` and sends a message unless the rule is in its cool-down.
 5. After `DAILY_REPORT_HOUR` the daily report is sent once.
 6. Logs over `SNITCHD_LOG_MAX_ROWS` (default 100000) are trimmed.
