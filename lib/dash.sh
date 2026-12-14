@@ -76,7 +76,7 @@ dash_spark() {
   [ -s "$1" ] || return 0
   tail -n 20 "$1" 2>/dev/null | awk -F, -v c="$2" -v set="$D_SPARKS" '
     BEGIN { n = split(set, ch, " ") }
-    $c ~ /^[0-9.]+$/ { i = int($c * n / 100) + 1; printf "%s", ch[i > n ? n : i] }'
+    $c ~ /^[0-9.]+$/ { i = int($c * n / 100) + 1; printf "%s", ch[(i > n) ? n : i] }'
 }
 
 # dash_push_spark VAR PERCENT: keep a short rolling sparkline from live samples.

@@ -472,7 +472,7 @@ draw_cards() {
 
   local ct=0 cr=0 cs=0 cd=0 cp=0 cz=0 ci=0
   read -r ct cr cs cd cp cz ci <<< "${D_COUNTS:-0 0 0 0 0 0 0}"
-  local bar_w1=$((w2 - 24)) bar_w2=$((w3 - 30))
+  local bar_w1=$((w2 - 26)) bar_w2=$((w3 - 30))
   [ "$bar_w1" -ge 6 ] || bar_w1=6
   [ "$bar_w1" -le 20 ] || bar_w1=20
   [ "$bar_w2" -ge 6 ] || bar_w2=6
@@ -507,7 +507,6 @@ draw_cards() {
   seg_cap $((c2 - 1)) " ${swu_g}G" "$C_G2"; pad_to $((c2 - 1)); seg "$D_VL" "$C_BOX"; seg " "
   seg "${D_VL} " "$C_BOX"; seg_cap $((c3 - 1)) "CPU Cores      : " "$C_SUB"; seg_cap $((c3 - 1)) "$D_CORES" "$C_VAL"
   seg_cap $((c3 - 1)) " | Disk wait: " "$C_SUB"; seg_cap $((c3 - 1)) "$cd" "$C_VAL"
-  [ -z "$D_SPARK_CPU" ] || { seg " " "$C_SUB"; seg_cap $((c3 - 1)) "${D_SPARK_CPU: -5}" "$C_SPK"; }
   pad_to $((c3 - 1)); seg "$D_VL" "$C_BOX"
   endl
 
@@ -932,7 +931,9 @@ draw_alerts() {
     line " Paused by you: $(held_text)" "$C_WARN"
     room=$((room - 1))
   fi
-  line " $(printf '%-19s %-14s %-8s %s' TIME WHAT PROCESS DETAIL)" "$C_T"
+  local pw=8
+  [ "$D_W" -lt 100 ] || pw=15
+  line " $(printf '%-19s %-14s %-*s %s' TIME WHAT "$pw" PROCESS DETAIL)" "$C_T"
   [ -s "$STATE_DIR/events.csv" ] || { line " no alerts yet" "$C_DIM"; return 0; }
   # the same alert repeating every sample is one line, newest first
   mapfile -t ev < <(tail -n +2 "$STATE_DIR/events.csv" | tail -n 500 | tac | awk -F, '
@@ -947,7 +948,7 @@ draw_alerts() {
     [ -n "$time" ] || continue
     color=""
     case "$sev" in high) color=$C_BAD ;; medium) color=$C_WARN ;; low) color=$C_DIM ;; esac
-    printf -v row ' %-19s %-14s %-8.8s %s' "${time/T/ }" "$rule" "$comm" "$detail"
+    printf -v row ' %-19s %-14s %-*.*s %s' "${time/T/ }" "$rule" "$pw" "$pw" "$comm" "$detail"
     line "$row" "$color"
   done
 }

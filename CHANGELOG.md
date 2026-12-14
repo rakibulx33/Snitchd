@@ -14,6 +14,8 @@
 - Fixed: an email address starting with `-` could be read by `msmtp` as an option.
 - Fixed: the state folder was readable by other users if `kill` or `pause` ran before the first sample.
 - Fixed: keys typed before the `SIGKILL` question appeared could answer it.
+- Fixed: the history charts never appeared with `gawk`, which printed an error on each refresh instead.
+- Fixed: the used RAM figure lost its unit, a CPU chart sat beside "Disk wait", and History cut process names short.
 
 ## 2.0.0
 

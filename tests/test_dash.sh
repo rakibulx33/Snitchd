@@ -350,7 +350,23 @@ D_ASK="" D_PAUSED=1 D_WAIT="$w4 $(proc_start_time "$w4") sleep" D_WAIT_SIG=TERM 
 { dash_refresh; IFS= read -r left || left=""; } <<< yyy
 has "a question that pops up by itself is asked" "$D_ASK_TEXT" "SIGKILL"
 check "keys typed before it are thrown away" "" "$left"
-D_ASK="" D_ASK_TEXT="" D_PAUSED=0; kill -KILL "$w4" 2>/dev/null
+D_ASK="" D_ASK_TEXT="" D_PAUSED=0; kill -KILL "$w4" 2>/dev/null; wait "$w4" 2>/dev/null
+
+# ---- history charts
+printf 'timestamp,cpu_pct\na,0\nb,50\nc,100\n' > "$T/spark.csv"
+check "sparkline: draws from a log, no awk error" "▁▅█" "$(dash_spark "$T/spark.csv" 2 2>&1)"
+
+# ---- card and history fit
+D_VIEW=main D_ASK="" D_EDIT=0 D_TRANS=0 D_LIVE=0 D_SPARK_CPU="▁▅█▁▅▇▅▂"
+D_MEM=$'total_kb=16384000\nused_kb=11796480\navail_kb=4587520\navail_pct=28\nswap_total_kb=4194304\nswap_used_kb=943718\nswap_used_pct=22'
+frame=$(draw 40 132); gib 11796480 g
+has "wide: used RAM keeps its unit" "$frame" " ${g}G"
+hasnt "wide: no CPU chart beside disk wait" "$(grep -F 'Disk wait' <<< "$frame")" "▇"
+mkdir -p "$STATE_DIR"; printf 'timestamp,rule,severity,pid,comm,detail,notified\n2026-01-01T00:00:00,zombie,medium,7,thumbnailer,x,1\n' > "$STATE_DIR/events.csv"
+D_VIEW=alerts
+has "history: full process name when there is room" "$(draw 40 132)" "thumbnailer"
+check "history: still fits 80 columns" yes "$([ "$(widest "$(draw 24 80)")" -le 80 ] && echo yes || echo no)"
+D_VIEW=main D_SPARK_CPU=""
 
 printf 'dashboard tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
