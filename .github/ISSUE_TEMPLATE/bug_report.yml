@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in SnitchD does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Never paste your Telegram token, email password or heartbeat URL.** Security problems: see SECURITY.md instead.
+  - type: input
+    id: version
+    attributes:
+      label: SnitchD version
+      description: Output of `snitchd --version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and Bash version
+      description: For example Ubuntu 24.04, Bash 5.2 (`bash --version`)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you run?
+      description: The exact commands, in order.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Include the exact output or error message.
+    validations:
+      required: true

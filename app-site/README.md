@@ -1,0 +1,46 @@
+# SnitchD app site
+
+The landing page, documentation, user guide, download page, FAQ and changelog for SnitchD.
+Built with [VitePress](https://vitepress.dev) (Vue 3). Live at <https://rakibulx33.github.io/Snitchd/>.
+
+## Develop
+
+Needs Node.js 20+ (built with 22).
+
+```bash
+cd app-site
+npm ci
+npm run dev          # http://localhost:5173/Snitchd/
+```
+
+## Build and check
+
+```bash
+npm run build        # fails on any dead internal link
+npm run check-links  # checks links, #anchors and images in the built output
+npm run preview      # serve the build locally
+```
+
+`npm run dev` and `npm run build` first run `scripts/sync-assets.mjs`, which copies the real screenshots and
+diagrams from `../docs/` and generates `docs/changelog.md` from `../CHANGELOG.md`. Those copies are git-ignored;
+the repository files are the source of truth. The version shown on the site is read from `VERSION=` in `../bin/snitchd`.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `docs/` | All pages (Markdown). `docs/index.md` is the landing page. |
+| `.vitepress/config.ts` | Navigation, sidebar, SEO, structured data |
+| `.vitepress/theme/components/` | Landing sections, interactive demo, FAQ, install tabs |
+| `.vitepress/theme/directives.ts` | `v-reveal` (scroll reveal) and `v-spot` (pointer light) |
+| `.vitepress/theme/custom.css` | Design tokens, dark and light themes, motion |
+
+## Motion and accessibility
+
+All animation is CSS or one `IntersectionObserver`, with no animation library. Everything is switched off under
+`prefers-reduced-motion`. The interactive demo is keyboard operable and uses only invented data.
+
+## Deploy
+
+`.github/workflows/deploy-docs.yml` builds on every pull request and publishes to GitHub Pages from `main`.
+For a custom domain build with `SITE_BASE=/ npm run build` (the default base is `/Snitchd/`).

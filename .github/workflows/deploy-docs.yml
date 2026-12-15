@@ -8,6 +8,9 @@ name: deploy-docs
 on:
   push:
     branches: [main]
+  # Pull requests only build and check the site; they never deploy.
+  pull_request:
+    paths: ['app-site/**', 'docs/**', 'CHANGELOG.md', 'bin/snitchd', '.github/workflows/deploy-docs.yml']
   workflow_dispatch:
 
 # The token only gets what Pages deployment needs.
@@ -48,6 +51,9 @@ jobs:
       - name: Build the site
         run: npm run build
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Check internal links, anchors and images in the build
         run: npm run check-links
 
@@ -58,6 +64,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
