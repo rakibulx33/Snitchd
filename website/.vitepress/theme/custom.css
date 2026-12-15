@@ -192,3 +192,44 @@ body {
     height: 24px;
   }
 }
+
+/* The landing page has no sidebar, so the "Menu / Return to top" bar under the header is not needed. */
+.landing-page .VPLocalNav {
+  display: none;
+}
+.VPNavBarMenuLink,
+.VPNavBarMenuGroup .button {
+  min-height: 44px;
+}
+
+/* Tablets: the header is too wide between 768px and 1023px, so the "..." menu (theme toggle,
+   GitHub) was pushed off-screen. Smaller logo, icon-only search and tighter links fix it. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .VPNavBarTitle .logo {
+    height: 22px;
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder,
+  .VPNavBarSearch .DocSearch-Button-Keys {
+    display: none;
+  }
+  .VPNavBarSearch .DocSearch-Button {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .VPNavBarMenuLink,
+  .VPNavBarMenuGroup .button {
+    padding: 0 8px;
+  }
+}
+
+/* Bigger touch targets for the docs menu bar and the sidebar links. */
+@media (max-width: 959px) {
+  .VPLocalNav .menu,
+  .VPLocalNav .outline-button {
+    min-height: 44px;
+  }
+  .VPSidebarItem .link {
+    min-height: 40px;
+  }
+}

@@ -14,6 +14,15 @@ const strip = [
 ]
 
 // Every card maps to something implemented in the repository and links to its guide.
+const paths = [
+  { t: 'Install SnitchD', d: 'Four commands and a cron job.', l: '/installation/overview', icon: 'M12 3v12m0 0-4-4m4 4 4-4M4 19h16' },
+  { t: 'Learn the dashboard', d: 'Screens, keys and the mouse.', l: '/user-guide/dashboard-overview', icon: 'M3 5h18v12H3zM8 21h8M12 17v4' },
+  { t: 'Set up alerts', d: 'Telegram or email.', l: '/notifications/overview', icon: 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0' },
+  { t: 'Look up a command', d: 'Every command, with examples.', l: '/cli-reference/', icon: 'm4 7 5 5-5 5M12 18h8' },
+  { t: 'Follow a tutorial', d: 'Ten step-by-step walkthroughs.', l: '/examples/', icon: 'M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4V4Zm4 5h8M8 13h8' },
+  { t: 'Fix a problem', d: 'Installation, alerts, permissions.', l: '/troubleshooting/', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z' },
+]
+
 const features = [
   { g: 'Monitor', t: 'Memory, swap and CPU', d: 'Real available memory, swap use, two-sample CPU utilization, load averages and the top consumers. Alerts fire when a limit is crossed.', l: '/user-guide/memory-monitoring' },
   { g: 'Monitor', t: 'Disk and leftover alerts', d: 'Warns when a local disk is almost full, or when a program left behind by a closed terminal still uses CPU or memory.', l: '/notifications/alert-types' },
@@ -50,6 +59,21 @@ const security = [
           <div><strong>{{ s.title }}</strong><span>{{ s.text }}</span></div>
         </li>
       </ul>
+    </section>
+
+    <section class="paths" aria-labelledby="paths-title">
+      <div class="wrap">
+        <h2 id="paths-title">What do you want to do?</h2>
+        <ul>
+          <li v-for="p in paths" :key="p.t">
+            <a :href="withBase(p.l)">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="p.icon" /></svg>
+              <span><strong>{{ p.t }}</strong><small>{{ p.d }}</small></span>
+              <i aria-hidden="true">→</i>
+            </a>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section class="block intro" aria-labelledby="intro-title">
@@ -242,8 +266,25 @@ code {
   }
 }
 @media (max-width: 520px) {
+  .strip {
+    padding: 0 20px;
+  }
   .strip ul {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 0;
+    padding: 10px 4px;
+  }
+  .strip li {
+    gap: 10px;
+    padding: 8px 12px;
+  }
+  .strip svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .strip span {
+    display: none;
   }
 }
 
@@ -417,6 +458,121 @@ code {
   .cta {
     padding-left: 20px;
     padding-right: 20px;
+  }
+}
+
+/* ---- what do you want to do? ---- */
+.paths {
+  padding: 56px 24px 8px;
+}
+.paths h2 {
+  margin: 0 0 20px;
+  border: 0;
+  padding: 0;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.paths ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paths li {
+  display: flex;
+  margin: 0;
+}
+.paths a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg-elv);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.paths a:hover {
+  border-color: var(--snitchd-accent);
+  transform: translateY(-1px);
+}
+.paths svg {
+  flex: none;
+  color: var(--vp-c-brand-1);
+}
+.paths span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.paths strong {
+  font-size: 15.5px;
+}
+.paths small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+.paths i {
+  font-style: normal;
+  color: var(--vp-c-text-3);
+}
+.paths a:hover i {
+  color: var(--vp-c-brand-1);
+}
+@media (max-width: 900px) {
+  .paths ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .paths {
+    padding: 40px 20px 0;
+  }
+  .paths ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .paths a {
+    min-height: 64px;
+  }
+}
+
+/* ---- easier tapping: links in running text and link rows ---- */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* ---- compact feature cards on phones ---- */
+@media (max-width: 560px) {
+  .cards {
+    gap: 10px;
+  }
+  .cards a {
+    padding: 16px 18px;
+  }
+  .cards .tag {
+    margin-bottom: 6px;
+  }
+  .cards p {
+    margin: 6px 0 0;
+  }
+  .cards .go {
+    display: none;
   }
 }
 </style>

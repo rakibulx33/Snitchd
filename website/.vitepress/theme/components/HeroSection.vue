@@ -402,4 +402,10 @@ figcaption {
     padding-top: 48px;
   }
 }
+
+@media (max-width: 640px) {
+  .monitor .panel.wide {
+    display: none;
+  }
+}
 </style>

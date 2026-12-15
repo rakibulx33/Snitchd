@@ -217,6 +217,9 @@ code {
   margin: 28px 0 0;
 }
 .more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 600;
   text-decoration: none;
 }
