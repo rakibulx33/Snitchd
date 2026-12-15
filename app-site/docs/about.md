@@ -1,5 +1,5 @@
 ---
-description: "About SnitchD: what it is, who maintains it, its design principles, license and how this website relates to the project."
+description: "About SnitchD: what it is, who maintains it, its design principles, license and how this site relates to the project."
 ---
 
 # About SnitchD
@@ -34,7 +34,7 @@ SnitchD is an open-source **Linux process and resource watchdog** written in Bas
 
 ## About this website
 
-This site is the official documentation portal for SnitchD. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder of the repository, kept separate from the watchdog code, and published with GitHub Pages. The screenshots and architecture diagrams are the repository's own (`docs/images/`, `docs/diagrams/`); the screenshots use invented demo data. Every command, option and default was checked against the code at version 2.1.0.
+This site is the official app site for SnitchD: a landing page, the documentation, a user guide, a download page, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder of the repository, kept separate from the watchdog code, and published with GitHub Pages. The screenshots and architecture diagrams are the repository's own (`docs/images/`, `docs/diagrams/`); the screenshots use invented demo data. Every command, option and default was checked against the code at version 2.1.0.
 
 Something wrong or missing? Use **Edit this page on GitHub** at the bottom of any page.
 

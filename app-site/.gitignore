@@ -4,3 +4,5 @@ node_modules/
 # copied from ../docs by scripts/sync-assets.mjs (the repository docs/ folder is the source of truth)
 docs/public/images/
 docs/public/diagrams/
+# generated from ../CHANGELOG.md by scripts/sync-assets.mjs
+docs/changelog.md
