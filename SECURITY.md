@@ -14,5 +14,3 @@ Please **do not** open a public issue with exploit details.
 2. Otherwise open a public issue that says only "I found a security problem, how can I report it privately?" and give no details. The maintainer will reply with a private channel.
 
 Please include the SnitchD version (`snitchd --version`), your distribution, and steps to reproduce. Never include a real Telegram token, email password or heartbeat URL; redact them.
-
-You can expect an acknowledgement within a few days. SnitchD is maintained by volunteers, so there is no fixed fix deadline, but security reports come first.
