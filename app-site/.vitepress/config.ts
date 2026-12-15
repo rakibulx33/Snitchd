@@ -170,17 +170,26 @@ export default defineConfig({
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '192x192', href: `${base}icon-192.png` }],
+    ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
+    ['link', { rel: 'manifest', href: `${base}site.webmanifest` }],
     ['meta', { name: 'theme-color', content: '#08080C' }],
     ['meta', { name: 'color-scheme', content: 'dark light' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'SnitchD' }],
-    ['meta', { property: 'og:image', content: `${siteUrl}images/live.png` }],
-    ['meta', { property: 'og:image:alt', content: 'The SnitchD terminal dashboard showing memory, CPU and top processes (demo data).' }],
+    ['meta', { property: 'og:image', content: `${siteUrl}og.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'SnitchD, the Linux watchdog that snitches on misbehaving processes.' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
 
-  transformHead({ pageData }) {
+  transformHead({ pageData, assets }) {
     const head: HeadConfig[] = []
+    // Fetch the heading font early (Latin only). VitePress already does this for Inter, the text font.
+    for (const href of assets.filter((a) => /space-grotesk-latin-wght-normal\.[\w-]+\.woff2$/.test(a))) {
+      head.push(['link', { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href }])
+    }
     const rel = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
     const url = `${siteUrl}${rel}`
     const title = pageData.frontmatter.title ?? pageData.title
@@ -213,8 +222,8 @@ export default defineConfig({
 
   themeConfig: {
     appVersion,
-    logo: { src: '/logo-terminal.svg', alt: 'SnitchD' },
-    siteTitle: false,
+    // The mark itself is drawn by Layout.vue (nav-bar-title-before), so it can move.
+    siteTitle: 'SnitchD',
 
     nav: [
       { text: 'Home', link: '/', activeMatch: '^/$' },
