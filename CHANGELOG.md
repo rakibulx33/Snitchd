@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0
+
+- New dashboard look: the SnitchD watchdog logo and a smaller wordmark replace the block letters.
+- Six colour themes: `snitchd`, `dracula`, `nord`, `gruvbox`, `catppuccin` and `tokyonight`. Press `T`, or use Settings. New setting `DASH_THEME`.
+- 24-bit colour where the terminal supports it, the nearest of 256 colours elsewhere. `NO_COLOR` still works.
+- Calmer screen: only the selected row shows a bright `[KILL]` and `[PAUSE]`, and tabs are bracketed only when open.
+- Site: new logo, animated landing page, interactive demo, download, FAQ and changelog pages.
+
 ## 2.1.0
 
 - Fixed: in the Processes boxes the highlighted card could differ from the process that `k`, `z` and Enter acted on.

@@ -21,6 +21,7 @@ DASH_SETTINGS=(
   "EMAIL_ENABLED|Email|Send email|toggle||Also send alerts by email (needs msmtp)."
   "EMAIL_TO|Email|Email address|text||Where the email goes."
   "HEARTBEAT_URL|Watchdog|Heartbeat URL|secret||https address pinged after each sample. Enter - to remove."
+  "DASH_THEME|Look|Colour theme|choice||Colours of this dashboard. Space or Enter picks the next one; the T key does too."
 )
 DASH_TABS=("F1 Live" "F2 History" "F3 Processes" "F4 Settings" "F5 Control")
 DASH_VIEWS=(main alerts processes settings actions report help)
@@ -56,43 +57,126 @@ Settings
   Enter             open a number: arrows change or type, Enter saves, Esc cancels
   space             on / off          + / -   adjust          r   restore default"
 
+# The watchdog (the SnitchD mark in blocks) beside the name. ">" and "_" are the prompt that forms its eye and mouth.
 dash_build_logo() {
-  local -a raw=(
-    "███████╗ ███╗   ██╗ ██╗ ████████╗  ██████╗ ██╗  ██╗ ██████╗ "
-    "██╔════╝ ████╗  ██║ ██║ ╚══██╔══╝ ██╔════╝ ██║  ██║ ██╔══██╗"
-    "███████╗ ██╔██╗ ██║ ██║    ██║    ██║      ███████║ ██║  ██║"
-    "╚════██║ ██║╚██╗██║ ██║    ██║    ██║      ██╔══██║ ██║  ██║"
-    "███████║ ██║ ╚████║ ██║    ██║    ╚██████╗ ██║  ██║ ██████╔╝"
-    "╚══════╝ ╚═╝  ╚═══╝ ╚═╝    ╚═╝     ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ "
-  )
-  D_LOGO_W=60
+  local -a dog=(" ▄▄         " " ███▄▄▄     " " ████████▄▄ " "██>████████ " "█████_█▀▀▀  " "▀█████▀     ")
+  local -a letters=("" "" "█▀▀ █▄ █ █ ▀█▀ █▀▀ █ █ █▀▄" "▄▄█ █ ▀█ █  █  █▄▄ █▀█ █▄▀" "" "")
+  D_LOGO_W=40
   D_LOGO=()
-  local i j line ch out mode prev="" row_fg row_sh
+  local i j ch out cur new w
   for ((i = 0; i < 6; i++)); do
-    if [ -z "$C_LOGO_FG" ]; then
-      D_LOGO+=("${raw[i]}")
-      continue
-    fi
-    row_fg=${D_LOGO_FG_PAL[i]:-$C_LOGO_FG}
-    row_sh=${D_LOGO_SH_PAL[i]:-$C_LOGO_SH}
-    line=${raw[i]} out="" prev=""
-    for ((j = 0; j < ${#line}; j++)); do
-      ch=${line:j:1}
-      case "$ch" in
-        "█") mode="fg" ;;
-        " ") mode=sp ;;
-        *)   mode="sh" ;;
-      esac
-      if [ "$mode" != "$prev" ]; then
-        [ -z "$prev" ] || [ "$prev" = sp ] || out+="$C_0"
-        case "$mode" in fg) out+="$row_fg" ;; sh) out+="$row_sh" ;; esac
-        prev=$mode
-      fi
+    w=${letters[i]}
+    [ -n "$w" ] || printf -v w '%26s' ''
+    if [ -z "$C_LOGO_FG" ]; then D_LOGO+=("${dog[i]}  $w"); continue; fi
+    out="" cur=""
+    for ((j = 0; j < ${#dog[i]}; j++)); do
+      ch=${dog[i]:j:1}
+      case "$ch" in ">"|"_") new=$C_LOGO_CUT ;; " ") new="" ;; *) new=$C_LOGO_FG ;; esac
+      if [ "$new" != "$cur" ]; then out+="$C_0$new"; cur=$new; fi
       out+=$ch
     done
-    [ "$prev" = sp ] || out+="$C_0"
-    D_LOGO+=("$out")
+    out+="$C_0  "
+    cur=""
+    for ((j = 0; j < ${#w}; j++)); do
+      ch=${w:j:1}
+      if [ "$ch" = " " ]; then new=""; else new=$C_TITLE; fi
+      if [ "$new" != "$cur" ]; then out+="$C_0$new"; cur=$new; fi
+      out+=$ch
+    done
+    D_LOGO+=("$out$C_0")
   done
+}
+
+# ---------------------------------------------------------------- themes
+# name, then 11 colours: background text muted border accent ok warn bad alert selection brand
+DASH_THEMES=(
+  "snitchd 0e0b16 e9e6f2 9a93ad 3a3150 28d9e8 3ddc84 ffb84d ff5c6c ff8a3d 35205c a866ff"
+  "dracula 282a36 f8f8f2 8b93b8 44475a 8be9fd 50fa7b f1fa8c ff5555 ffb86c 44475a bd93f9"
+  "nord 2e3440 eceff4 9aa5b8 4c566a 88c0d0 a3be8c ebcb8b bf616a d08770 434c5e b48ead"
+  "gruvbox 282828 ebdbb2 a89984 504945 83a598 b8bb26 fabd2f fb4934 fe8019 504945 d3869b"
+  "catppuccin 1e1e2e cdd6f4 a6adc8 45475a 89dceb a6e3a1 f9e2af f38ba8 fab387 45475a cba6f7"
+  "tokyonight 1a1b26 c0caf5 9aa5ce 3b4261 7dcfff 9ece6a e0af68 f7768e ff9e64 33467c bb9af7"
+)
+
+# dash_near R G B: the closest colour of the 256-colour palette, in D_NEAR (0 forks)
+dash_near() {
+  local r=$1 g=$2 b=$3 ri gi bi cr cg cb gl gv cd gd
+  ri=$((r < 48 ? 0 : r < 115 ? 1 : (r - 35) / 40)); gi=$((g < 48 ? 0 : g < 115 ? 1 : (g - 35) / 40)); bi=$((b < 48 ? 0 : b < 115 ? 1 : (b - 35) / 40))
+  cr=$((ri ? 55 + 40 * ri : 0)); cg=$((gi ? 55 + 40 * gi : 0)); cb=$((bi ? 55 + 40 * bi : 0))
+  gl=$(((r + g + b) / 3 - 3)); gl=$((gl < 0 ? 0 : gl / 10)); [ "$gl" -le 23 ] || gl=23; gv=$((8 + 10 * gl))
+  cd=$(((r - cr) * (r - cr) + (g - cg) * (g - cg) + (b - cb) * (b - cb)))
+  gd=$(((r - gv) * (r - gv) + (g - gv) * (g - gv) + (b - gv) * (b - gv)))
+  if [ "$gd" -lt "$cd" ]; then D_NEAR=$((232 + gl)); else D_NEAR=$((16 + 36 * ri + 6 * gi + bi)); fi
+}
+
+# dash_sgr HEX 38|48 VAR: the colour code for HEX, 24-bit when the terminal says it can, else the nearest of 256
+dash_sgr() {
+  local h=${1#"#"} r g b
+  r=$((16#${h:0:2})) g=$((16#${h:2:2})) b=$((16#${h:4:2}))
+  if [ "${D_TRUE:-0}" = 1 ]; then printf -v "$3" '%s;2;%d;%d;%d' "$2" "$r" "$g" "$b"
+  else dash_near "$r" "$g" "$b"; printf -v "$3" '%s;5;%d' "$2" "$D_NEAR"; fi
+}
+
+# dash_theme: set every C_* colour from DASH_THEME (an unknown name means the first theme)
+dash_theme() {
+  if [ "${SNITCHD_DASH_COLOR:-1}" = 0 ] || [ -n "${NO_COLOR:-}" ]; then
+    C_0="" C_T="" C_DIM="" C_OK="" C_WARN="" C_BAD="" C_SEL="" C_BAR="" C_TAB="" C_KEY="" C_ALERT="" C_ASK=""
+    C_BOX="" C_TITLE="" C_LOGO_FG="" C_LOGO_CUT="" C_LIVE="" C_KILL="" C_SLEEP="" C_WAKE="" C_SUB="" C_VAL=""
+    C_G1="" C_G2="" C_G3="" C_G4="" C_CPU1="" C_CPU2="" C_SPK=""
+    C_QR="" C_QS="" C_QI="" C_QTZ="" C_QSEL=""
+    D_LIVE_PAL=("" "" "" "" "" "")
+    return 0
+  fi
+  local -a tc=()
+  local row
+  for row in "${DASH_THEMES[@]}"; do
+    read -r -a tc <<< "$row"
+    [ "${tc[0]}" != "${DASH_THEME:-snitchd}" ] || break
+    tc=()
+  done
+  [ "${#tc[@]}" -gt 0 ] || read -r -a tc <<< "${DASH_THEMES[0]}"
+  case "${COLORTERM:-}" in truecolor|24bit) D_TRUE=1 ;; *) D_TRUE=0 ;; esac
+  local bgf fgf sub box acc ok warn bad alert selb brand bgb accb warnb brandb
+  dash_sgr "${tc[1]}" 38 bgf; dash_sgr "${tc[1]}" 48 bgb
+  dash_sgr "${tc[2]}" 38 fgf; dash_sgr "${tc[3]}" 38 sub; dash_sgr "${tc[4]}" 38 box
+  dash_sgr "${tc[5]}" 38 acc; dash_sgr "${tc[5]}" 48 accb
+  dash_sgr "${tc[6]}" 38 ok; dash_sgr "${tc[7]}" 38 warn; dash_sgr "${tc[7]}" 48 warnb
+  dash_sgr "${tc[8]}" 38 bad; dash_sgr "${tc[9]}" 38 alert; dash_sgr "${tc[10]}" 48 selb
+  dash_sgr "${tc[11]}" 38 brand; dash_sgr "${tc[11]}" 48 brandb
+  C_0=$'\e[0;'"$fgf;$bgb"m
+  C_T=$'\e[1;'"$acc"m
+  C_KEY=$C_T
+  C_QSEL=$C_T
+  C_DIM=$'\e['"$sub"m
+  C_SUB=$C_DIM
+  C_VAL=$'\e['"$fgf"m
+  C_TITLE=$'\e[1;'"$fgf"m
+  C_OK=$'\e['"$ok"m
+  C_WARN=$'\e['"$warn"m
+  C_BAD=$'\e[1;'"$bad"m
+  C_ALERT=$'\e['"$alert"m
+  C_BOX=$'\e['"$box"m
+  C_SEL=$'\e[1;'"$fgf;$selb"m
+  C_TAB=$'\e[1;'"$bgf;$accb"m
+  C_ASK=$'\e[1;'"$bgf;$warnb"m
+  C_LOGO_FG=$'\e['"$brand"m
+  C_LOGO_CUT=$'\e['"$bgf;$brandb"m
+  C_LIVE=$C_BAD
+  C_KILL=$'\e[1;'"$alert"m
+  C_SLEEP=$C_T
+  C_WAKE=$C_WARN
+  C_G1=$C_WARN
+  C_G2=$'\e['"$acc"m
+  C_G3=$C_LOGO_FG
+  C_G4=$C_ALERT
+  C_CPU1=$C_OK
+  C_CPU2=$C_G2
+  C_SPK=$C_LOGO_FG
+  C_QR=$C_OK
+  C_QS=$C_G2
+  C_QI=$C_LOGO_FG
+  C_QTZ=$C_ALERT
+  D_LIVE_PAL=("$C_BAD" "$C_ALERT" "$C_BAD" "$C_BAD" "$C_ALERT" "$C_BAD")
 }
 
 dash_view_init() {
@@ -110,53 +194,7 @@ dash_view_init() {
     D_HR="-" D_VL="|" D_TL="+" D_TR="+" D_BL="+" D_BR="+"
     D_PTR=">" D_DOT="*" D_OKM="ok" D_DOWN="v" D_DEG="C"
   fi
-  if [ "${SNITCHD_DASH_COLOR:-1}" = 0 ] || [ -n "${NO_COLOR:-}" ]; then
-    C_0="" C_T="" C_DIM="" C_OK="" C_WARN="" C_BAD="" C_SEL="" C_BAR="" C_TAB="" C_KEY="" C_ALERT="" C_ASK=""
-    C_BOX="" C_TITLE="" C_LOGO_FG="" C_LOGO_SH="" C_LIVE="" C_KILL="" C_SLEEP="" C_WAKE="" C_SUB="" C_VAL=""
-    C_G1="" C_G2="" C_G3="" C_G4="" C_CPU1="" C_CPU2="" C_SPK=""
-    C_QR="" C_QS="" C_QI="" C_QTZ="" C_QSEL=""
-    D_LOGO_FG_PAL=("" "" "" "" "" "")
-    D_LOGO_SH_PAL=("" "" "" "" "" "")
-  else
-    C_0=$'\e[0m'
-    C_T=$'\e[1;36m'
-    C_DIM=$'\e[38;5;245m'
-    C_OK=$'\e[38;5;48m'
-    C_WARN=$'\e[38;5;214m'
-    C_BAD=$'\e[1;38;5;196m'
-    C_SEL=$'\e[1;97;48;5;24m'
-    C_BAR=$'\e[1;97;48;5;236m'
-    C_TAB=$'\e[1;30;46m'
-    C_KEY=$'\e[1;36m'
-    C_ALERT=$'\e[38;5;208m'
-    C_ASK=$'\e[1;30;43m'
-    C_BOX=$'\e[38;5;240m'
-    C_TITLE=$'\e[1;97m'
-    C_LOGO_FG=$'\e[1;38;5;51m'
-    C_LOGO_SH=$'\e[1;38;5;87m'
-    D_LOGO_FG_PAL=($'\e[1;38;5;51m' $'\e[1;38;5;45m' $'\e[1;38;5;81m' $'\e[1;38;5;141m' $'\e[1;38;5;171m' $'\e[1;38;5;201m')
-    D_LOGO_SH_PAL=($'\e[38;5;87m' $'\e[38;5;81m' $'\e[38;5;147m' $'\e[38;5;177m' $'\e[38;5;213m' $'\e[38;5;207m')
-    C_LIVE=$'\e[1;38;5;197m'
-    C_KILL=$'\e[1;38;5;208m'
-    C_SLEEP=$'\e[1;38;5;43m'
-    C_WAKE=$'\e[1;38;5;220m'
-    C_SUB=$'\e[38;5;250m'
-    C_VAL=$'\e[97m'
-    C_G1=$'\e[38;5;214m'
-    C_G2=$'\e[38;5;39m'
-    C_G3=$'\e[38;5;135m'
-    C_G4=$'\e[38;5;205m'
-    C_CPU1=$'\e[38;5;48m'
-    C_CPU2=$'\e[38;5;43m'
-    C_SPK=$'\e[38;5;141m'
-    C_QR=$'\e[38;5;48m'
-    C_QS=$'\e[38;5;39m'
-    C_QI=$'\e[38;5;135m'
-    C_QTZ=$'\e[38;5;208m'
-    C_QSEL=$'\e[1;38;5;87m'
-    D_LIVE_PAL=($'\e[38;5;52m' $'\e[38;5;88m' $'\e[38;5;124m' $'\e[1;38;5;196m' $'\e[1;38;5;202m' $'\e[1;38;5;160m')
-  fi
-  if [ -z "$C_LIVE" ]; then D_LIVE_PAL=("" "" "" "" "" ""); fi
+  dash_theme
   read -r -a D_SPARK_ARR <<< "$D_SPARKS"
   D_HELD_SET=""
   dash_build_logo
@@ -320,7 +358,7 @@ text_lines() {
 # ---------------------------------------------------------------- header, banner, alert, tabs
 
 draw_header() {
-  local now_t dash_len ver="${VERSION:-2.1.0}" badge hrs live_col badge_col pulse_open="" pulse_close=""
+  local now_t dash_len ver="${VERSION:-2.2.0}" badge hrs live_col badge_col pulse_open="" pulse_close=""
   if [ -n "${SNITCHD_DASH_TIME:-}" ]; then now_t=$SNITCHD_DASH_TIME
   else printf -v now_t '%(%I:%M:%S %p)T' -1; fi
   live_col=${D_LIVE_PAL[$((${D_ANIM_TICK:-0} % ${#D_LIVE_PAL[@]}))]:-$C_LIVE}
@@ -425,14 +463,14 @@ draw_tabs() {
     if [ "$view" = "$D_VIEW" ] || { [ "$D_VIEW" = details ] && [ "$view" = "${D_PREV_VIEW:-main}" ]; }; then
       hit_seg "${sp}[${sp}$label${sp}]${sp}" "$C_TAB" tab "$fkey"
     else
-      hit_seg "${sp}[${sp}$label${sp}]${sp}" "$C_SUB" tab "$fkey"
+      hit_seg "${sp} ${sp}$label${sp} ${sp}" "$C_SUB" tab "$fkey"
     fi
   done
   local col=$C_SUB word=Freeze
   [ "$D_PAUSED" = 0 ] || { col=$C_WARN word=Unfreeze; }
-  label="${sp}[${sp}F6 $word${sp}]${sp}"
+  label="${sp} ${sp}F6 $word${sp} ${sp}"
   [ $((D_N + ${#label})) -gt "$D_W" ] || hit_seg "$label" "$col" tab f6
-  label="${sp}[${sp}F7 Refresh${sp}]${sp}"
+  label="${sp} ${sp}F7 Refresh${sp} ${sp}"
   [ $((D_N + ${#label})) -gt "$D_W" ] || hit_seg "$label" "$C_SUB" tab f7
   endl
 }
@@ -482,7 +520,7 @@ draw_cards() {
   [ "$temp_pct" -le 1000 ] || temp_pct=1000
 
   # Row 0: card top borders
-  local t1="SYSTEM OVERVIEW" t2="MEMORY & SWAP" t3="CPU & PROCESS STATES"
+  local t1="System overview" t2="Memory and swap" t3="CPU and processes"
   seg_cap $((c1 - 1)) "${D_TL}${D_HR} " "$C_BOX"; seg_cap $((c1 - 1)) "$t1" "$C_TITLE"; seg_cap $((c1 - 1)) " $(hr_str $((w1 - 5 - ${#t1})))" "$C_BOX"; seg_cap "$c1" "$D_TR" "$C_BOX"
   seg " "
   seg_cap $((c2 - 1)) "${D_TL}${D_HR} " "$C_BOX"; seg_cap $((c2 - 1)) "$t2" "$C_TITLE"; seg_cap $((c2 - 1)) " $(hr_str $((w2 - 5 - ${#t2})))" "$C_BOX"; seg_cap "$c2" "$D_TR" "$C_BOX"
@@ -595,7 +633,8 @@ draw_consumer_cell() {
   # layout inside cell: " [>]PID(7) USER(9) COMMAND(cmd_w) VAL(5) BAR(3) [KILL][SLEEP]"
   cmd_w=$((inner - 45))
   [ "$cmd_w" -ge 6 ] || cmd_w=6
-  local row_col=""
+  local row_col="" kc=$C_SUB pc=$C_SUB wc=$C_SUB
+  [ "$is_sel" != 1 ] || { kc=$C_KILL pc=$C_SLEEP wc=$C_WAKE; }
   case "$state" in Z) row_col=$C_BAD ;; T|t) row_col=$C_WARN ;; esac
   if [ "$is_sel" = 1 ]; then
     seg_cap "$max" " $D_PTR" "$C_T"
@@ -614,11 +653,11 @@ draw_consumer_cell() {
     mini_bar "${bar_val:-0}" 100 3 "$C_CPU1"
   fi
   seg_cap "$max" " " ""
-  hit_seg_cap "$max" "[KILL]" "$C_KILL" kill "$pid"
+  hit_seg_cap "$max" "[KILL]" "$kc" kill "$pid"
   if is_held "$pid" || [ "$state" = T ] || [ "$state" = t ]; then
-    hit_seg_cap "$max" "[RESUME]" "$C_WAKE" sleep "$pid"
+    hit_seg_cap "$max" "[RESUME]" "$wc" sleep "$pid"
   else
-    hit_seg_cap "$max" "[PAUSE]" "$C_SLEEP" sleep "$pid"
+    hit_seg_cap "$max" "[PAUSE]" "$pc" sleep "$pid"
   fi
   pad_to "$max"
   seg "${D_VL}" "$C_BOX"
@@ -634,7 +673,7 @@ draw_live_tables() {
   D_LIVE_ROWS=$body_rows
 
   # Top borders
-  local lt="TOP MEMORY CONSUMERS" rt="TOP CPU CONSUMERS"
+  local lt="Top memory" rt="Top CPU"
   seg_cap "$lc" "${D_TL}${D_HR} " "$C_BOX"; seg_cap "$lc" "$lt" "$C_TITLE"; seg_cap "$lc" " $(hr_str $((lw - 5 - ${#lt})))" "$C_BOX"; seg "$D_TR" "$C_BOX"
   seg " "
   seg_cap "$rc" "${D_TL}${D_HR} " "$C_BOX"; seg_cap "$rc" "$rt" "$C_TITLE"; seg_cap "$rc" " $(hr_str $((rw - 5 - ${#rt})))" "$C_BOX"; seg "$D_TR" "$C_BOX"
@@ -906,11 +945,13 @@ draw_processes() {
       hit_seg "  $row" "$color" pick "$pid"
     fi
     if [ "$act_col" = 1 ]; then
-      hit_seg "[KILL]" "$C_KILL" kill "$pid"
+      local kc=$C_SUB pc=$C_SUB wc=$C_SUB
+      [ "$i" != "$D_SEL" ] || { kc=$C_KILL pc=$C_SLEEP wc=$C_WAKE; }
+      hit_seg "[KILL]" "$kc" kill "$pid"
       if is_held "$pid" || [ "$state" = T ] || [ "$state" = t ]; then
-        hit_seg "[RESUME]" "$C_WAKE" sleep "$pid"
+        hit_seg "[RESUME]" "$wc" sleep "$pid"
       else
-        hit_seg "[PAUSE]" "$C_SLEEP" sleep "$pid"
+        hit_seg "[PAUSE]" "$pc" sleep "$pid"
       fi
     fi
     if [ "$i" = "$D_SEL" ]; then endl "$C_SEL"; else endl; fi
@@ -965,6 +1006,7 @@ draw_settings() {
       toggle) if [ "$val" = 1 ]; then val="[ON ]"; else val="[off]"; fi ;;
       secret) if [ -n "$val" ]; then val="set (hidden)"; else val="not set"; fi ;;
       text) val=${val:-not set} ;;
+      choice) ;;
       *) if [ "$i" = "$D_SET" ] && [ "$D_EDIT" = 1 ]; then val="< ${D_VAL}_ > $unit"; else val="$val $unit"; fi ;;
     esac
     [ "$i" != "$D_SET" ] || sel=${#rows[@]}
@@ -1055,7 +1097,7 @@ draw_body() {
 }
 
 dash_draw() {
-  D_FRAME="" D_LINES=0 D_L="" D_N=0 D_HITS=()
+  D_FRAME=$C_0 D_LINES=0 D_L="" D_N=0 D_HITS=()
   if [ "$D_W" -lt 60 ] || [ "$D_H" -lt 16 ]; then
     line "window too small: make it at least 60x16 (q quits)"
     return 0
@@ -1111,7 +1153,7 @@ dash_draw() {
   case "$D_VIEW" in
     main)
       if dash_wide; then
-        keys "$D_ARROWS|Select" "$D_LR|Screen" "Enter|Inspect" "k|Kill" "z|Pause" "p|Freeze" "/|Search" "f|Filter" "h|Help" "q|Quit"
+        keys "$D_ARROWS|Select" "$D_LR|Screen" "Enter|Inspect" "k|Kill" "z|Pause" "p|Freeze" "/|Search" "f|Filter" "T|Theme" "h|Help" "q|Quit"
       else
         keys "enter|Inspect" "k|Kill" "z|Pause" "/|Search" "s|Sort" "f|Filter" "h|Help" "q|Quit"
       fi ;;

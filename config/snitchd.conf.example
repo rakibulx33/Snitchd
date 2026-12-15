@@ -26,3 +26,6 @@ EMAIL_TO=""
 # Optional: a https address that is called after every sample (for example a healthchecks.io ping URL).
 # That service then warns you if this machine or snitchd stops. Keep it secret.
 HEARTBEAT_URL=""
+
+# Dashboard colours: snitchd, dracula, nord, gruvbox, catppuccin or tokyonight (the T key in the dashboard changes it)
+DASH_THEME=snitchd

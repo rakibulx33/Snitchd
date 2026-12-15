@@ -656,7 +656,7 @@ dash_action() {
 # dash_save KEY VALUE: the value goes to "config set" on standard input, never as an argument
 dash_save() {
   local out
-  if out=$(printf '%s' "$2" | (cmd_config set "$1") 2>&1); then load_config; D_MSG="saved $1"; dash_slow; dash_alert; else D_MSG=${out##*$'\n'}; fi
+  if out=$(printf '%s' "$2" | (cmd_config set "$1") 2>&1); then load_config; D_MSG="saved $1"; dash_slow; dash_alert; if [ "$1" = DASH_THEME ]; then dash_theme; dash_build_logo; fi; else D_MSG=${out##*$'\n'}; fi
 }
 
 # dash_step VALUE -1|1 -> VALUE moved by the step of the selected setting, or VALUE at a limit
@@ -669,11 +669,20 @@ dash_step() {
   if config_check "$key" "$new"; then printf '%s' "$new"; else printf '%s' "$1"; fi
 }
 
+# dash_next_theme 1|-1: the next (or previous) colour theme, saved to the config
+dash_next_theme() {
+  local i n=${#DASH_THEMES[@]} cur=${DASH_THEME:-snitchd} at=0 t
+  for ((i = 0; i < n; i++)); do read -r t _ <<< "${DASH_THEMES[i]}"; [ "$t" != "$cur" ] || at=$i; done
+  read -r t _ <<< "${DASH_THEMES[$(((at + ${1:-1} + n) % n))]}"
+  dash_save DASH_THEME "$t"
+}
+
 # dash_adjust -1|1: change the selected setting at once
 dash_adjust() {
   local key unit step
   IFS='|' read -r key _ _ unit step _ <<< "${DASH_SETTINGS[D_SET]}"
   if [ "$unit" = toggle ]; then dash_save "$key" $((1 - ${!key})); return 0; fi
+  if [ "$unit" = choice ]; then dash_next_theme "$1"; return 0; fi
   [ -n "$step" ] || { D_MSG="press Enter to type a value"; return 0; }
   dash_save "$key" "$(dash_step "${!key}" "$1")"
 }
@@ -703,7 +712,7 @@ dash_default() {
 dash_edit() {
   local key label unit value hide=""
   IFS='|' read -r key _ label unit _ <<< "${DASH_SETTINGS[D_SET]}"
-  if [ "$unit" = toggle ]; then dash_adjust 1; return 0; fi
+  if [ "$unit" = toggle ] || [ "$unit" = choice ]; then dash_adjust 1; return 0; fi
   if [ "$unit" != secret ] && [ "$unit" != text ]; then D_EDIT=1 D_TYPED=0 D_VAL=${!key}; return 0; fi
   dash_is_secret "$key" && hide=-s
   printf '\033[%s;1H\033[K\033[?25h %s: ' "$D_H" "$label"
@@ -795,6 +804,7 @@ dash_key() {
     f6) D_PAUSED=$((1 - D_PAUSED)); D_MSG=$([ "$D_PAUSED" = 1 ] && echo "screen frozen" || echo "live") ;;
     f7) dash_collect; D_MSG="refreshed" ;;
     h|'?') dash_go help ;;
+    T) dash_next_theme 1 ;;
     tab)
       if [ "$D_VIEW" = processes ] && dash_grid; then
         dash_quad_switch 1

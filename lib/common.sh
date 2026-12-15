@@ -37,6 +37,7 @@ config_defaults() {
     EMAIL_ENABLED=0
     EMAIL_TO=""
     HEARTBEAT_URL=""
+    DASH_THEME=snitchd
   }
 }
 
@@ -81,7 +82,7 @@ file_fresh() {
 # ---------------------------------------------------------------- snitchd config get / set
 
 CONFIG_KEYS="SAMPLE_INTERVAL_MIN MEM_AVAIL_MIN_PCT SWAP_USED_MAX_PCT CPU_MAX_PCT DISK_USED_MAX_PCT PROC_RSS_MAX_MB LEFTOVER_CPU_PCT LEFTOVER_RSS_MB ALERT_COOLDOWN_MIN
-  DAILY_REPORT_HOUR TELEGRAM_ENABLED TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID EMAIL_ENABLED EMAIL_TO HEARTBEAT_URL"
+  DAILY_REPORT_HOUR TELEGRAM_ENABLED TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID EMAIL_ENABLED EMAIL_TO HEARTBEAT_URL DASH_THEME"
 
 # config_check KEY VALUE: true only for a known key with a safe value.
 # The config file is run as shell code, so a value may never contain quotes, $, spaces or new lines.
@@ -97,6 +98,7 @@ config_check() {
     TELEGRAM_BOT_TOKEN) [[ "$v" =~ ^([0-9]+:[A-Za-z0-9_-]+)?$ ]] ;;
     TELEGRAM_CHAT_ID)   [[ "$v" =~ ^(-?[0-9]+)?$ ]] ;;
     EMAIL_TO)           [[ "$v" =~ ^([A-Za-z0-9._+][A-Za-z0-9._+-]*@[A-Za-z0-9.-]+)?$ ]] ;;
+    DASH_THEME)         [[ "$v" =~ ^(snitchd|dracula|nord|gruvbox|catppuccin|tokyonight)$ ]] ;;
     HEARTBEAT_URL)      [[ "$v" =~ ^(https://[A-Za-z0-9._~:/?\&=%+-]+)?$ ]] ;;
     *) return 1 ;;
   esac

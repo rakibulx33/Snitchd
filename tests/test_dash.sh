@@ -35,18 +35,19 @@ has "draw: title" "$frame" "SNITCHD"
 has "draw: table head" "$frame" "COMMAND"
 has "draw: zombie warning" "$frame" "zombie pid 4127"
 has "draw: key help" "$frame" "[q] Quit"
-has "draw: tabs" "$frame" "[F4 Settings]"
+has "draw: tabs" "$frame" "F4 Settings"
 check "draw: fits the width" yes "$([ "$(widest "$frame")" -le 80 ] && echo yes || echo no)"
 check "draw: fits the height" yes "$([ "$(printf '%s' "$frame" | wc -l)" -lt 24 ] && echo yes || echo no)"
 has "draw: small window says so" "$(draw 10 40)" "too small"
 
 wide_frame=$(draw 36 126)
-has "wide: big banner" "$wide_frame" "███████╗"
-has "wide: system overview card" "$wide_frame" "SYSTEM OVERVIEW"
-has "wide: memory & swap card" "$wide_frame" "MEMORY & SWAP"
-has "wide: cpu & process states card" "$wide_frame" "CPU & PROCESS STATES"
-has "wide: top memory table" "$wide_frame" "TOP MEMORY CONSUMERS"
-has "wide: top cpu table" "$wide_frame" "TOP CPU CONSUMERS"
+has "wide: watchdog logo" "$wide_frame" "██>█"
+has "wide: wordmark" "$wide_frame" "█▀▀ █▄ █ █ ▀█▀ █▀▀ █ █ █▀▄"
+has "wide: system overview card" "$wide_frame" "System overview"
+has "wide: memory & swap card" "$wide_frame" "Memory and swap"
+has "wide: cpu & process states card" "$wide_frame" "CPU and processes"
+has "wide: top memory table" "$wide_frame" "Top memory"
+has "wide: top cpu table" "$wide_frame" "Top CPU"
 has "wide: kill badge" "$wide_frame" "[KILL]"
 has "wide: pause badge" "$wide_frame" "[PAUSE]"
 check "wide: fits the width" yes "$([ "$(widest "$wide_frame")" -le 126 ] && echo yes || echo no)"
@@ -115,10 +116,11 @@ D_VIEW=main
 # an untouched cursor stays on the top row; after moving it follows the process
 D_MOVED=0 D_SEL_PID=4127; dash_view; check "cursor: top row until moved" 0 "$D_SEL"
 D_MOVED=0; dash_key down; check "cursor: moving pins it" 1 "$D_MOVED"; D_MOVED=1
-has "narrow: every tab visible" "$(draw 20 60)" "[F5 Control]"
+has "narrow: every tab visible" "$(draw 20 60)" "F5 Control"
 
 # tabs, sort, details, sleep
 has "tabs: the open one is marked" "$(draw 24 80)" "[F1 Live]"
+hasnt "tabs: only the open one is marked" "$(draw 24 80)" "[F2 History]"
 has "meters: disk" "$(D_DISK=$'62\t5000000\t/'; draw 24 80)" "DISK"
 dash_key tab; check "tab: next view" alerts "$D_VIEW"; dash_key btab; check "shift-tab: back" main "$D_VIEW"
 D_SORT=cpu; for want in mem pid name cpu; do dash_key s; check "sort cycles to $want" "$want" "$D_SORT"; done
@@ -281,7 +283,7 @@ for size in "24 80" "30 100" "30 112" "40 130"; do
   has "$size: footer keeps Quit" "$f" "[q] Quit"
   has "$size: footer keeps Help" "$f" "[h] Help"
 done
-has "80: tabs whole" "$(draw 24 80)" "[F6 Freeze]"
+has "80: tabs whole" "$(draw 24 80)" "F6 Freeze"
 hasnt "80: no half tab" "$(draw 24 80)" "Refres"
 D_COUNTS="405 1 298 0 0 0 106"
 for size in "30 112" "40 130"; do f=$(draw $size)
@@ -290,7 +292,7 @@ for size in "30 112" "40 130"; do f=$(draw $size)
   has "$size: whole badge" "$f" "[KILL][PAUSE]"
   has "$size: cpu bar closed" "$(printf '%s' "$f" | grep -a "CPU Utilisation")" "] "
 done
-has "30 rows: no big logo" "$(draw 30 126)" "SNITCHD — Automated"
+hasnt "30 rows: no big logo" "$(draw 30 126)" "█▀▀ █▄ █"
 
 # filter and search stay visible, even with no match
 D_H=36 D_W=126 D_SEARCH=zzzznomatch; dash_view
@@ -367,6 +369,32 @@ D_VIEW=alerts
 has "history: full process name when there is room" "$(draw 40 132)" "thumbnailer"
 check "history: still fits 80 columns" yes "$([ "$(widest "$(draw 24 80)")" -le 80 ] && echo yes || echo no)"
 D_VIEW=main D_SPARK_CPU=""
+
+# ---- themes
+themes=""; for t in "${DASH_THEMES[@]}"; do themes+="${t%% *} "; done
+check "themes: the config accepts exactly the ones that exist" "" \
+  "$(for t in $themes; do config_check DASH_THEME "$t" || echo "$t refused"; done; for t in "" nope 'nord;id' Nord; do ! config_check DASH_THEME "$t" || echo "$t accepted"; done)"
+check "themes: every one has all its colours" "" \
+  "$(for t in "${DASH_THEMES[@]}"; do read -r -a a <<< "$t"; [ "${#a[@]}" = 12 ] || echo "${a[0]}: ${#a[@]}"; done)"
+theme_as() { DASH_THEME=$1 COLORTERM=${2:-} NO_COLOR="" SNITCHD_DASH_COLOR=1; dash_theme; }
+check "themes: 24-bit colour when the terminal has it" $'\e[0;38;2;236;239;244;48;2;46;52;64m' "$(theme_as nord truecolor; printf '%s' "$C_0")"
+check "themes: nearest of 256 colours otherwise" $'\e[0;38;5;255;48;5;237m' "$(theme_as nord; printf '%s' "$C_0")"
+check "themes: an unknown name in the file falls back" "$(theme_as snitchd truecolor; printf '%s' "$C_0$C_T")" "$(theme_as bogus truecolor; printf '%s' "$C_0$C_T")"
+check "themes: NO_COLOR stays plain" "" "$(theme_as nord truecolor; NO_COLOR=1; dash_theme; printf '%s' "$C_0$C_T$C_SEL$C_TAB")"
+check "themes: a bad name never stops sampling" 0 "$(printf 'DASH_THEME=bogus\n' > "$T/badconf"; chmod 600 "$T/badconf"; (CONFIG_FILE="$T/badconf"; load_config) >/dev/null 2>&1; echo $?)"
+has "themes: the screen starts in the theme's own colours" "$(theme_as nord truecolor; draw 24 80)" $'48;2;46;52;64m'
+row=$(theme_as nord truecolor; D_VIEW=processes D_PROC_MODE=table D_SEL=0; dash_collect; D_SEL=0; draw 30 100 | grep -aF '[KILL]')
+check "themes: only the selected row has a loud kill button" 1 "$(grep -acF "$(theme_as nord truecolor; printf '%s' "$C_KILL")[KILL]" <<< "$row")"
+D_VIEW=main; dash_save DASH_THEME snitchd
+dash_key T; check "key T: next theme, saved" dracula "$(load_config; echo "$DASH_THEME")"
+D_VIEW=settings; pick DASH_THEME
+has "settings: theme by name" "$(draw 40 80)" "dracula"
+dash_key space; check "settings: space picks the next theme" nord "$DASH_THEME"
+dash_key '-'; check "settings: minus goes back" dracula "$DASH_THEME"
+dash_key enter; check "settings: Enter picks the next theme" nord "$DASH_THEME"
+dash_key r; check "settings: r restores the default theme" snitchd "$DASH_THEME"
+dash_key '-'; check "themes: the list wraps around" "${DASH_THEMES[-1]%% *}" "$DASH_THEME"; dash_key r
+D_VIEW=main
 
 printf 'dashboard tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
