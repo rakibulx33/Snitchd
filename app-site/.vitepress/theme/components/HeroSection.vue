@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
+
+const { theme } = useData()
+const version = theme.value.appVersion as string | undefined
 
 // Everything in the monitor card is ILLUSTRATIVE. It never reads the visitor's machine.
 const cpu = ref<number[]>([14, 18, 12, 22, 17, 25, 19, 13, 21, 28, 16, 12, 18, 24, 15, 11, 19, 23, 14, 12])
@@ -43,9 +46,11 @@ onBeforeUnmount(() => clearInterval(timer))
 <template>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-glow" aria-hidden="true" />
+    <div class="blob b1" aria-hidden="true" />
+    <div class="blob b2" aria-hidden="true" />
     <div class="hero-inner">
       <div class="hero-copy">
-        <p class="kicker"><span class="dot" aria-hidden="true" />Linux system intelligence</p>
+        <p class="kicker"><span class="dot" aria-hidden="true" />Free and open source<template v-if="version"> · v{{ version }}</template></p>
         <h1 id="hero-title">
           Your system never stops working.<br />
           <span class="accent">Neither does SnitchD.</span>
@@ -55,8 +60,8 @@ onBeforeUnmount(() => clearInterval(timer))
           and keeps you informed.
         </p>
         <div class="actions">
-          <a class="btn primary" :href="withBase('/installation/overview')">Get Started <span aria-hidden="true">→</span></a>
-          <a class="btn" :href="withBase('/getting-started/introduction')">Read Documentation</a>
+          <a class="btn primary" :href="withBase('/download')">Download <span aria-hidden="true">→</span></a>
+          <a class="btn" :href="withBase('/getting-started/introduction')">Read the docs</a>
           <a class="btn ghost" href="https://github.com/rakibulx33/Snitchd" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
             View on GitHub
@@ -69,7 +74,7 @@ onBeforeUnmount(() => clearInterval(timer))
         </ul>
       </div>
 
-      <figure class="monitor" aria-label="Illustrative SnitchD monitor. Demonstration data, not your machine.">
+      <figure class="monitor float" aria-label="Illustrative SnitchD monitor. Demonstration data, not your machine.">
         <div class="chrome">
           <span class="lights" aria-hidden="true"><i /><i /><i /></span>
           <span class="title">snitchd — system monitor</span>
@@ -241,6 +246,61 @@ h1 {
   color: var(--vp-c-text-2);
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
+}
+
+/* ---- ambient motion ---- */
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.5;
+  pointer-events: none;
+  will-change: transform;
+}
+.blob.b1 {
+  top: 6%;
+  right: 8%;
+  width: 360px;
+  height: 360px;
+  background: rgba(139, 53, 255, 0.35);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.blob.b2 {
+  top: 40%;
+  left: 2%;
+  width: 280px;
+  height: 280px;
+  background: rgba(40, 217, 232, 0.16);
+  animation: drift 20s ease-in-out infinite alternate-reverse;
+}
+.hero-copy > * {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-copy > :nth-child(2) { animation-delay: 0.08s; }
+.hero-copy > :nth-child(3) { animation-delay: 0.16s; }
+.hero-copy > :nth-child(4) { animation-delay: 0.24s; }
+.hero-copy > :nth-child(5) { animation-delay: 0.32s; }
+.monitor.float {
+  animation: rise 0.9s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both, bob 7s 1.2s ease-in-out infinite;
+}
+.btn.primary {
+  background-size: 200% 100%;
+}
+.btn.primary:hover {
+  box-shadow: 0 10px 30px -6px rgba(139, 53, 255, 0.8);
+}
+@keyframes drift {
+  to { transform: translate(-40px, 30px) scale(1.15); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bob {
+  50% { transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob, .monitor.float { animation: none; }
 }
 
 /* ---- demo monitor ---- */

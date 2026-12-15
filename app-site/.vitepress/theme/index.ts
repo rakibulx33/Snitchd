@@ -9,6 +9,10 @@ import Landing from './components/Landing.vue'
 import CopyCommand from './components/CopyCommand.vue'
 import ShotFigure from './components/ShotFigure.vue'
 import Diagram from './components/Diagram.vue'
+import TerminalDemo from './components/TerminalDemo.vue'
+import FaqList from './components/FaqList.vue'
+import InstallTabs from './components/InstallTabs.vue'
+import { registerDirectives } from './directives'
 
 export default {
   extends: DefaultTheme,
@@ -18,5 +22,9 @@ export default {
     app.component('CopyCommand', CopyCommand)
     app.component('ShotFigure', ShotFigure)
     app.component('Diagram', Diagram)
+    app.component('TerminalDemo', TerminalDemo)
+    app.component('FaqList', FaqList)
+    app.component('InstallTabs', InstallTabs)
+    registerDirectives(app)
   },
 } satisfies Theme

@@ -3,14 +3,17 @@ import { withBase } from 'vitepress'
 import HeroSection from './HeroSection.vue'
 import ArchitectureFlow from './ArchitectureFlow.vue'
 import DashboardShowcase from './DashboardShowcase.vue'
-import CopyCommand from './CopyCommand.vue'
+import InstallTabs from './InstallTabs.vue'
+import TerminalDemo from './TerminalDemo.vue'
+import FaqList from './FaqList.vue'
+import CountUp from './CountUp.vue'
 
-const strip = [
-  { title: 'Live dashboard', text: 'Refreshes every 2 seconds', icon: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z' },
-  { title: 'Alerts that reach you', text: 'Telegram or email', icon: 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0' },
-  { title: 'Process explorer', text: 'Grouped by state', icon: 'M5 20V10M12 20V4M19 20v-7' },
-  { title: 'Safe by design', text: 'Nothing is killed for you', icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Zm-3 9 2.5 2.5L16 10' },
-  { title: 'Open source', text: 'MIT licensed on GitHub', icon: 'm8 8-5 4 5 4M16 8l5 4-5 4' },
+// Numbers are facts from the code and docs: 16 settings, five screens, ten tutorials, no root.
+const stats = [
+  { n: 16, label: 'settings, all editable in the dashboard' },
+  { n: 5, label: 'dashboard screens, keyboard and mouse' },
+  { n: 10, label: 'step-by-step tutorials' },
+  { n: 0, label: 'root access or sudo needed' },
 ]
 
 // Every card maps to something implemented in the repository and links to its guide.
@@ -52,11 +55,11 @@ const security = [
   <div class="landing">
     <HeroSection />
 
-    <section class="strip" aria-label="Highlights">
+    <section class="stats" aria-label="SnitchD in numbers">
       <ul>
-        <li v-for="s in strip" :key="s.title">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="s.icon" /></svg>
-          <div><strong>{{ s.title }}</strong><span>{{ s.text }}</span></div>
+        <li v-for="(st, i) in stats" :key="st.label" v-reveal="i * 80">
+          <strong><CountUp :to="st.n" /></strong>
+          <span>{{ st.label }}</span>
         </li>
       </ul>
     </section>
@@ -65,7 +68,7 @@ const security = [
       <div class="wrap">
         <h2 id="paths-title">What do you want to do?</h2>
         <ul>
-          <li v-for="p in paths" :key="p.t">
+          <li v-for="(p, i) in paths" :key="p.t" v-reveal="i * 60">
             <a :href="withBase(p.l)">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="p.icon" /></svg>
               <span><strong>{{ p.t }}</strong><small>{{ p.d }}</small></span>
@@ -105,8 +108,8 @@ const security = [
 
         <p class="sub">Twelve things SnitchD does, grouped by what they are for. Each card opens its guide.</p>
         <ul class="cards">
-          <li v-for="c in features" :key="c.t">
-            <a :href="withBase(c.l)">
+          <li v-for="(c, i) in features" :key="c.t" v-reveal="(i % 3) * 90">
+            <a v-spot :href="withBase(c.l)">
               <span class="tag">{{ c.g }}</span>
               <h3>{{ c.t }}</h3>
               <p>{{ c.d }}</p>
@@ -114,6 +117,19 @@ const security = [
             </a>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <section class="block demo" aria-labelledby="demo-title">
+      <div class="wrap center">
+        <p class="eyebrow">Try it</p>
+        <h2 id="demo-title">Drive the dashboard from your browser.</h2>
+        <p class="sub">
+          A safe imitation with invented data. Pause a process, end a zombie's parent, change a limit. Press
+          <code>1</code>–<code>4</code>, the arrow keys, <code>z</code> and <code>k</code> like the real thing.
+        </p>
+        <div v-reveal><TerminalDemo /></div>
+        <p class="more center-row"><a :href="withBase('/user-guide/dashboard-overview')">Every screen and shortcut →</a></p>
       </div>
     </section>
 
@@ -129,12 +145,10 @@ const security = [
           The installer copies the program to <code>~/.local/share/snitchd</code>, creates a private config and adds the
           cron job.
         </p>
-        <CopyCommand
-          label="Installation commands"
-          :lines="['git clone https://github.com/rakibulx33/Snitchd.git', 'cd Snitchd', './install.sh', 'snitchd dashboard']"
-        />
+        <InstallTabs />
         <p class="more">
-          <a :href="withBase('/installation/overview')">Complete installation guide →</a>
+          <a :href="withBase('/download')">Download page →</a>
+          <a :href="withBase('/installation/overview')">Complete installation guide</a>
           <a :href="withBase('/installation/prerequisites')">Prerequisites</a>
           <a :href="withBase('/troubleshooting/installation')">Installation problems</a>
         </p>
@@ -146,7 +160,7 @@ const security = [
         <p class="eyebrow">Security</p>
         <h2 id="sec-title">Careful with your system, and with your secrets.</h2>
         <ul class="sec-grid">
-          <li v-for="s in security" :key="s.t">
+          <li v-for="(s, i) in security" :key="s.t" v-spot v-reveal="(i % 3) * 90">
             <h3>{{ s.t }}</h3>
             <p>{{ s.d }}</p>
           </li>
@@ -155,13 +169,22 @@ const security = [
       </div>
     </section>
 
+    <section class="block faq" aria-labelledby="faq-title">
+      <div class="wrap narrow">
+        <p class="eyebrow">FAQ</p>
+        <h2 id="faq-title">Quick answers.</h2>
+        <div class="faq-list"><FaqList :limit="5" /></div>
+        <p class="more"><a :href="withBase('/faq')">All questions →</a><a :href="withBase('/community')">Ask the community</a></p>
+      </div>
+    </section>
+
     <section class="cta" aria-labelledby="cta-title">
       <div class="wrap narrow center">
         <h2 id="cta-title">Start monitoring your Linux system.</h2>
         <p>Install it in a minute. Remove it just as easily with <code>./uninstall.sh</code>.</p>
         <div class="actions">
-          <a class="btn primary" :href="withBase('/installation/overview')">Get Started →</a>
-          <a class="btn" :href="withBase('/getting-started/introduction')">Documentation</a>
+          <a class="btn primary" :href="withBase('/download')">Download SnitchD →</a>
+          <a class="btn" :href="withBase('/getting-started/introduction')">Read the docs</a>
           <a class="btn" href="https://github.com/rakibulx33/Snitchd" target="_blank" rel="noopener">GitHub Repository</a>
         </div>
       </div>
@@ -218,74 +241,66 @@ code {
   color: var(--vp-code-color);
 }
 
-/* strip */
-.strip {
+/* stats */
+.stats {
   padding: 0 24px;
 }
-.strip ul {
+.stats ul {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 1152px;
   margin: 0 auto;
-  padding: 18px 8px;
+  padding: 8px;
   list-style: none;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--vp-c-bg-alt);
 }
-.strip li {
+.stats li {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 18px;
-  color: var(--vp-c-brand-1);
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 22px;
 }
-.strip li + li {
+.stats li + li {
   border-left: 1px solid var(--vp-c-divider);
 }
-.strip strong {
-  display: block;
-  font-size: 14px;
-  color: var(--vp-c-text-1);
+.stats strong {
+  font-size: clamp(30px, 4vw, 40px);
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg, var(--snitchd-primary), var(--snitchd-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
-.strip span {
-  display: block;
-  font-size: 12.5px;
+.stats span {
+  font-size: 13.5px;
   color: var(--vp-c-text-2);
 }
-@media (max-width: 1024px) {
-  .strip ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 0;
-  }
-  .strip li:nth-child(odd) {
-    border-left: 0;
-  }
-  .strip li + li {
-    border-left: 0;
-  }
+@media (max-width: 760px) {
+  .stats { padding: 0 20px; }
+  .stats ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats li:nth-child(odd) { border-left: 0; }
+  .stats li:nth-child(n + 3) { border-top: 1px solid var(--vp-c-divider); }
 }
-@media (max-width: 520px) {
-  .strip {
-    padding: 0 20px;
-  }
-  .strip ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 0;
-    padding: 10px 4px;
-  }
-  .strip li {
-    gap: 10px;
-    padding: 8px 12px;
-  }
-  .strip svg {
-    width: 20px;
-    height: 20px;
-    flex: none;
-  }
-  .strip span {
-    display: none;
-  }
+
+/* demo + faq */
+.demo {
+  background: radial-gradient(700px 320px at 50% 0%, rgba(139, 53, 255, 0.12), transparent 70%);
+}
+.demo .sub {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.center-row {
+  justify-content: center;
+}
+.faq-list {
+  margin-top: 28px;
 }
 
 /* intro */

@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type DefaultTheme, type HeadConfig } from 'vitepress'
+
+// The program's own version string is the single source of truth (bin/snitchd: VERSION="x.y.z").
+const appVersion =
+  readFileSync(fileURLToPath(new URL('../../bin/snitchd', import.meta.url)), 'utf8').match(/^VERSION="([^"]+)"/m)?.[1] ?? ''
 
 // GitHub Pages serves a project site from /<repository>/. Override with SITE_BASE=/ for a custom domain.
 const base = process.env.SITE_BASE ?? '/Snitchd/'
@@ -183,33 +189,67 @@ export default defineConfig({
     head.push(['meta', { property: 'og:url', content: url }])
     if (title) head.push(['meta', { property: 'og:title', content: `${title} | SnitchD` }])
     if (description) head.push(['meta', { property: 'og:description', content: description }])
+    if (rel === '') {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: 'SnitchD',
+          applicationCategory: 'DeveloperApplication',
+          operatingSystem: 'Linux',
+          softwareVersion: appVersion,
+          description: tagline,
+          license: 'https://opensource.org/licenses/MIT',
+          codeRepository: repo,
+          url: siteUrl,
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        }),
+      ])
+    }
     return head
   },
 
   themeConfig: {
+    appVersion,
     logo: { src: '/logo-terminal.svg', alt: 'SnitchD' },
     siteTitle: false,
 
     nav: [
       { text: 'Home', link: '/', activeMatch: '^/$' },
+      { text: 'Download', link: '/download', activeMatch: '^/(download|installation)/?' },
       {
-        text: 'Documentation',
-        activeMatch: '^/(getting-started|user-guide|configuration|notifications|cli-reference|examples|security|troubleshooting|development)/',
+        text: 'Docs',
+        activeMatch: '^/(getting-started|configuration|notifications|cli-reference|security|troubleshooting|development)/',
         items: [
           { text: 'Getting Started', link: '/getting-started/introduction' },
-          { text: 'User Guide', link: '/user-guide/launching' },
           { text: 'Configuration', link: '/configuration/overview' },
           { text: 'Notifications', link: '/notifications/overview' },
           { text: 'CLI Reference', link: '/cli-reference/' },
-          { text: 'Practical Examples', link: '/examples/' },
           { text: 'Security', link: '/security/overview' },
           { text: 'Troubleshooting', link: '/troubleshooting/' },
           { text: 'Development', link: '/development/project-structure' },
         ],
       },
-      { text: 'Installation', link: '/installation/overview', activeMatch: '^/installation/' },
-      { text: 'Features', link: '/getting-started/key-features' },
-      { text: 'About', link: '/about' },
+      {
+        text: 'Guide',
+        activeMatch: '^/(user-guide|examples)/',
+        items: [
+          { text: 'Using the dashboard', link: '/user-guide/launching' },
+          { text: 'Practical examples', link: '/examples/' },
+        ],
+      },
+      { text: 'FAQ', link: '/faq' },
+      {
+        text: appVersion ? `v${appVersion}` : 'Project',
+        items: [
+          { text: 'Changelog', link: '/changelog' },
+          { text: 'Roadmap and status', link: '/roadmap' },
+          { text: 'Community', link: '/community' },
+          { text: 'About', link: '/about' },
+        ],
+      },
     ],
 
     sidebar,
