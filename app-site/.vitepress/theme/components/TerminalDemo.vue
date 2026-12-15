@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import LogoMark from './LogoMark.vue'
 
 // An interactive imitation of the SnitchD terminal dashboard. Everything is invented demo data held in
 // this component: it never reads the visitor's machine and never sends anything anywhere.
@@ -29,13 +30,19 @@ const procs = ref<Proc[]>(initial())
 const sel = ref(0)
 const ask = ref<{ pid: number; target: number; text: string } | null>(null)
 const note = ref('Try it: press 3, pick a process, then z to pause or k to end it.')
+// Rule names, severities and settings are the real ones (lib/rules.sh, config/snitchd.conf.example).
 const history = ref([
   { t: '09:41', rule: 'zombie', text: 'thumbnailer (1400), parent queue-worker (902)', sev: 'low' },
-  { t: '09:12', rule: 'memory', text: 'search-index (950) uses 1.6G', sev: 'mid' },
-  { t: '08:47', rule: 'disk', text: '/ is 91% full', sev: 'mid' },
-  { t: '08:05', rule: 'cpu', text: 'api-server (880) 94% for 2 samples', sev: 'high' },
+  { t: '09:12', rule: 'ram_hog', text: 'search-index (950) used 2.3 GiB', sev: 'mid' },
+  { t: '08:47', rule: 'disk_full', text: '/data was 93% full', sev: 'high' },
+  { t: '08:05', rule: 'cpu_high', text: 'CPU at 94% in two samples in a row', sev: 'mid' },
 ])
-const settings = ref({ mem: 85, cpu: 90, disk: 90, telegram: true })
+const settings = ref([
+  { key: 'MEM_AVAIL_MIN_PCT', value: 10, max: 50 },
+  { key: 'CPU_MAX_PCT', value: 90, max: 100 },
+  { key: 'DISK_USED_MAX_PCT', value: 90, max: 100 },
+])
+const telegram = ref(true)
 
 const root = ref<HTMLElement | null>(null)
 const selected = computed(() => procs.value[sel.value])
@@ -130,7 +137,7 @@ async function focusTerm() {
       @keydown="onKey"
     >
       <div class="bar">
-        <span class="lights" aria-hidden="true"><i /><i /><i /></span>
+        <LogoMark class="dog" :state="counts.zombie ? 'alert' : 'calm'" :class="{ ok: !counts.zombie }" />
         <span class="ttl">snitchd dashboard</span>
         <span class="tag">demo data</span>
       </div>
@@ -157,7 +164,7 @@ async function focusTerm() {
           <div class="meter"><span>Memory</span><div class="track"><i style="width: 68%" /></div><b>68%</b></div>
           <div class="meter"><span>Swap</span><div class="track c"><i style="width: 22%" /></div><b>22%</b></div>
           <div class="meter"><span>CPU</span><div class="track"><i style="width: 19%" /></div><b>19%</b></div>
-          <div class="meter"><span>Disk /</span><div class="track w"><i style="width: 91%" /></div><b>91%</b></div>
+          <div class="meter"><span>Disk /</span><div class="track"><i style="width: 61%" /></div><b>61%</b></div>
           <p class="facts">
             {{ counts.total }} processes · {{ counts.zombie }} zombie · {{ counts.paused }} paused · load 0.42 0.38 0.31
           </p>
@@ -191,25 +198,15 @@ async function focusTerm() {
 
         <!-- SETTINGS -->
         <ul v-else class="set">
-          <li>
-            <label for="d-mem">Memory limit</label>
-            <input id="d-mem" v-model.number="settings.mem" type="range" min="50" max="99" />
-            <output>{{ settings.mem }}%</output>
+          <li v-for="x in settings" :key="x.key">
+            <label :for="`d-${x.key}`">{{ x.key }}</label>
+            <input :id="`d-${x.key}`" v-model.number="x.value" type="range" min="1" :max="x.max" @keydown.stop />
+            <output>{{ x.value }}%</output>
           </li>
           <li>
-            <label for="d-cpu">CPU limit</label>
-            <input id="d-cpu" v-model.number="settings.cpu" type="range" min="50" max="99" />
-            <output>{{ settings.cpu }}%</output>
-          </li>
-          <li>
-            <label for="d-disk">Disk limit</label>
-            <input id="d-disk" v-model.number="settings.disk" type="range" min="50" max="99" />
-            <output>{{ settings.disk }}%</output>
-          </li>
-          <li>
-            <label for="d-tg">Telegram alerts</label>
-            <input id="d-tg" v-model="settings.telegram" type="checkbox" />
-            <output>{{ settings.telegram ? 'on' : 'off' }}</output>
+            <label for="d-tg">TELEGRAM_ENABLED</label>
+            <input id="d-tg" v-model="telegram" type="checkbox" />
+            <output>{{ telegram ? 'on' : 'off' }}</output>
           </li>
         </ul>
 
@@ -239,6 +236,9 @@ async function focusTerm() {
 <style scoped>
 .demo { max-width: 760px; margin: 0 auto; }
 .term {
+  /* the terminal stays dark in both themes */
+  --snitchd-border: #292333;
+  --snitchd-cyan: #28d9e8;
   border: 1px solid var(--snitchd-border);
   border-radius: 14px;
   background: linear-gradient(180deg, #11111a, #0a0a10);
@@ -251,11 +251,9 @@ async function focusTerm() {
 }
 .term:focus-visible { outline: 2px solid var(--snitchd-cyan); outline-offset: 3px; }
 .bar { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--snitchd-border); color: #9696a5; font-size: 12px; }
-.lights { display: inline-flex; gap: 6px; }
-.lights i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
-.lights i:nth-child(2) { background: #febc2e; }
-.lights i:nth-child(3) { background: #28c840; }
-.ttl { flex: 1; text-align: center; }
+.dog { width: 26px; color: var(--snitchd-warn); transition: color 0.3s; }
+.dog.ok { color: var(--snitchd-ok); }
+.ttl { flex: 1; }
 .tag { padding: 2px 8px; border: 1px solid #3a2f52; border-radius: 6px; color: #c9a6ff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .status { margin: 12px 14px 0; padding: 8px 12px; border-radius: 8px; border: 1px solid; }
 .status.ok { color: var(--snitchd-ok); border-color: rgba(61, 220, 132, 0.35); background: rgba(61, 220, 132, 0.06); }
@@ -276,10 +274,9 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; backgr
 .track { height: 8px; border-radius: 99px; background: #1d1a28; overflow: hidden; }
 .track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b35ff, #b45cff); }
 .track.c i { background: linear-gradient(90deg, #1fb4c2, #28d9e8); }
-.track.w i { background: linear-gradient(90deg, #e09a2c, #ffb84d); }
 .facts { margin: 12px 0 0; color: #9696a5; }
 .grid { width: 100%; display: table; border-collapse: collapse; margin: 0; }
-.grid th { text-align: left; padding: 4px 8px; color: #6e6e7d; font-weight: 500; background: transparent !important; border: 0 !important; }
+.grid th { text-align: left; padding: 4px 8px; color: #948ca8; font-weight: 500; background: transparent !important; border: 0 !important; }
 .grid td { padding: 7px 8px; border: 0 !important; background: transparent !important; color: #d8d8e2; font-variant-numeric: tabular-nums; }
 .grid tr { cursor: pointer; }
 .grid tr.sel td { background: rgba(139, 53, 255, 0.22) !important; color: #fff; }
@@ -289,13 +286,13 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; backgr
 .grid tr.z td { color: var(--snitchd-bad); }
 .grid tr.t td { color: var(--snitchd-warn); }
 .hist, .set { margin: 0; padding: 0; list-style: none; }
-.hist li { display: grid; grid-template-columns: 48px 70px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #1f1c2b; }
+.hist li { display: grid; grid-template-columns: 48px 84px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #1f1c2b; }
 .hist li:last-child { border: 0; }
-.hist time { color: #6e6e7d; }
+.hist time { color: #948ca8; }
 .hist .high b { color: var(--snitchd-bad); }
 .hist .mid b { color: var(--snitchd-warn); }
 .hist .low b { color: var(--snitchd-cyan); }
-.set li { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 14px; padding: 9px 0; }
+.set li { display: grid; grid-template-columns: 160px 1fr 44px; align-items: center; gap: 14px; padding: 9px 0; }
 .set label { color: #9696a5; }
 .set output { text-align: right; font-weight: 600; }
 .set input[type='range'] { width: 100%; accent-color: var(--snitchd-primary); min-height: 24px; }
@@ -310,6 +307,8 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border-radius: 4px; backgr
 .link { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--vp-c-brand-1); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (max-width: 520px) {
+  .tabs button, .actions button, .ask button, .link { min-height: 44px; }
+  .actions button { min-width: 44px; justify-content: center; }
   .set li { grid-template-columns: 1fr 44px; }
   .set li input { grid-column: 1 / -1; grid-row: 2; }
   .hist li { grid-template-columns: 44px 1fr; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 
 // Mirrors the real sampling cycle in bin/snitchd (cmd_sample) and docs/ARCHITECTURE.md.
@@ -34,26 +35,57 @@ const steps = [
     text: 'Telegram or email, a daily summary, and an optional heartbeat ping to an outside service.',
   },
 ]
+
+// One sample travels through the five parts in order. It runs once when the section comes into view
+// (under five seconds) and again only when the visitor asks for it.
+const at = ref(-1)
+const flow = ref<HTMLElement | null>(null)
+let timer: ReturnType<typeof setTimeout> | undefined
+let io: IntersectionObserver | undefined
+
+function run() {
+  clearTimeout(timer)
+  at.value = 0
+  const next = () => {
+    at.value = at.value + 1 < steps.length ? at.value + 1 : -1
+    if (at.value >= 0) timer = setTimeout(next, 850)
+  }
+  timer = setTimeout(next, 850)
+}
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return
+    io?.disconnect()
+    run()
+  }, { threshold: 0.5 })
+  if (flow.value) io.observe(flow.value)
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  io?.disconnect()
+})
 </script>
 
 <template>
   <section class="arch" aria-labelledby="arch-title">
     <div class="wrap">
-      <p class="eyebrow">Architecture</p>
-      <h2 id="arch-title">How SnitchD works.</h2>
+      <h2 id="arch-title">One small check, every five minutes.</h2>
       <p class="sub">
-        One small sampler does the work on a schedule. The dashboard and the Telegram bot read the same state and are
+        Each check is called a sample. The dashboard and the Telegram bot read the same state and are
         the only things that act on processes, and only when you ask.
       </p>
 
-      <ol class="flow">
-        <li v-for="s in steps" :key="s.n" class="step">
+      <ol ref="flow" class="flow">
+        <li v-for="(s, i) in steps" :key="s.n" class="step" :class="{ on: at === i }">
           <span class="num" aria-hidden="true">{{ s.n }}</span>
           <h3>{{ s.title }}</h3>
           <code>{{ s.file }}</code>
           <p>{{ s.text }}</p>
         </li>
       </ol>
+
+      <button type="button" class="run" :disabled="at >= 0" @click="run">{{ at >= 0 ? 'Sampling…' : 'Run a sample' }}</button>
 
       <div class="acts">
         <div class="acts-line" aria-hidden="true" />
@@ -70,8 +102,8 @@ const steps = [
       </div>
 
       <p class="more">
-        <a :href="withBase('/getting-started/how-it-works')">Read the full walkthrough →</a>
-        <a :href="withBase('/development/architecture')">Architecture diagrams →</a>
+        <a :href="withBase('/getting-started/how-it-works')">Read the full walkthrough</a>
+        <a :href="withBase('/development/architecture')">Architecture diagrams</a>
       </p>
     </div>
   </section>
@@ -88,18 +120,12 @@ const steps = [
   max-width: 1152px;
   margin: 0 auto;
 }
-.eyebrow {
-  margin: 0 0 8px;
-  font-family: var(--vp-font-family-mono);
-  font-size: 13px;
-  color: var(--snitchd-cyan);
-}
 h2 {
   margin: 0;
   border: 0 !important;
   padding: 0 !important;
-  font-size: clamp(26px, 3.4vw, 36px);
-  letter-spacing: -0.02em;
+  font-size: var(--size-section);
+  line-height: 1.08;
 }
 .sub {
   max-width: 680px;
@@ -122,33 +148,36 @@ h2 {
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
 }
-/* connector between cards, with a slow travelling dot */
-.step:not(:last-child)::after {
+/* the part a sample is passing through */
+.step::after {
   content: '';
   position: absolute;
-  top: 34px;
-  right: -19px;
-  width: 20px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--snitchd-primary), var(--snitchd-cyan));
-  opacity: 0.55;
+  inset: -1px;
+  border: 2px solid var(--vp-c-brand-1);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
 }
-.step:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: 31px;
-  right: -19px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--snitchd-cyan);
-  animation: travel 2.6s linear infinite;
-  z-index: 1;
+.step.on::after {
+  opacity: 1;
 }
-@keyframes travel {
-  from { transform: translateX(-2px); opacity: 0; }
-  20% { opacity: 1; }
-  to { transform: translateX(16px); opacity: 0; }
+.run {
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 18px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.run:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.run:disabled {
+  color: var(--vp-c-text-2);
+  cursor: default;
 }
 .num {
   display: inline-grid;
@@ -161,6 +190,11 @@ h2 {
   color: var(--vp-c-brand-1);
   font-weight: 700;
   font-size: 13px;
+  transition: background-color 0.25s, color 0.25s;
+}
+.on .num {
+  background: #7a2bff;
+  color: #fff;
 }
 h3 {
   margin: 0 0 6px;
@@ -226,10 +260,6 @@ code {
 @media (max-width: 1024px) {
   .flow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .step::before,
-  .step::after {
-    display: none;
   }
 }
 @media (max-width: 560px) {

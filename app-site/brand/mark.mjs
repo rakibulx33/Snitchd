@@ -7,8 +7,8 @@ export const EAR = 'M12 4 L27 17 L17 19.5 L8.1 24.2 Z'
 /** The ">" and "_" are holes, so whatever is behind the mark shows through. */
 export const PROMPT = 'M17.66 22.2 L31.22 33.5 L17.66 44.8 L14.2 40.66 L22.78 33.5 L14.2 26.34 Z'
 export const CURSOR = 'M31.3 38.3 H48.7 V43.7 H31.3 Z'
-/** The ear turns around its base. */
-export const EAR_PIVOT = [17, 19]
+/** The ear leans from its base line. */
+export const EAR_PIVOT = [17, 20]
 /** Tight box around the artwork, including its rounded 1.5-unit edge. */
 export const VIEWBOX = '2 1 61 62'
 

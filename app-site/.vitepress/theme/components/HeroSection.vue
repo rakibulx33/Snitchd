@@ -1,471 +1,201 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
+import LogoMark from './LogoMark.vue'
 
 const { theme } = useData()
 const version = theme.value.appVersion as string | undefined
 
-// Everything in the monitor card is ILLUSTRATIVE. It never reads the visitor's machine.
-const cpu = ref<number[]>([14, 18, 12, 22, 17, 25, 19, 13, 21, 28, 16, 12, 18, 24, 15, 11, 19, 23, 14, 12])
-const mem = ref(68)
-const swap = ref(22)
-let timer: ReturnType<typeof setInterval> | undefined
+// A five-step story with invented data. It follows the real `leftover` rule in lib/rules.sh: a program
+// left behind by a closed terminal is reported only after two samples in a row, and SnitchD itself
+// never acts on it. The message text is the one the program sends.
+const steps = [
+  { ms: 2400, mood: 'calm', cpu: 2, tag: 'started in a terminal', say: 'All quiet. Nothing to report.' },
+  { ms: 2600, mood: 'calm', cpu: 38, tag: 'its terminal was closed', say: 'A closed terminal leaves a busy program behind.' },
+  { ms: 2800, mood: 'alert', cpu: 38, tag: 'seen once', say: 'First sample: noticed, but once proves nothing.' },
+  { ms: 4600, mood: 'alert', cpu: 38, tag: 'reported to you', say: 'Second sample, still busy. Now you hear about it.' },
+  { ms: 3400, mood: 'calm', cpu: 0, tag: 'paused by you', say: 'You press Pause. It stops using CPU and keeps its memory.' },
+] as const
+const ALERT = 3
+const PAUSED = 4
 
-const procs = [
-  { pid: 880, name: 'api-server', cpu: 6.2, mem: '742M' },
-  { pid: 902, name: 'queue-worker', cpu: 5.1, mem: '268M' },
-  { pid: 950, name: 'search-index', cpu: 3.8, mem: '1.6G' },
-  { pid: 610, name: 'postgres', cpu: 2.9, mem: '412M' },
-  { pid: 541, name: 'nginx', cpu: 2.4, mem: '61M' },
+// Starts on the alert: the most telling frame, and the one shown without JavaScript or with reduced motion.
+const step = ref(ALERT)
+const now = computed(() => steps[step.value])
+const scanning = computed(() => step.value === 2 || step.value === ALERT)
+const above = [
+  { name: 'postgres', pid: 610, cpu: 3 },
+  { name: 'api-server', pid: 880, cpu: 6 },
+]
+const below = [
+  { name: 'nginx', pid: 541, cpu: 2 },
+  { name: 'redis', pid: 702, cpu: 1 },
 ]
 
-const cpuNow = computed(() => cpu.value[cpu.value.length - 1])
-const points = computed(() => {
-  const w = 240
-  const h = 52
-  const step = w / (cpu.value.length - 1)
-  return cpu.value.map((v, i) => `${(i * step).toFixed(1)},${(h - (v / 40) * h).toFixed(1)}`).join(' ')
-})
+// The story runs only while it is playing, on screen and in the visible tab.
+const playing = ref(false)
+const onScreen = ref(false)
+const tabVisible = ref(true)
+const story = ref<HTMLElement | null>(null)
+let timer: ReturnType<typeof setTimeout> | undefined
+let io: IntersectionObserver | undefined
 
-function walk(v: number, lo: number, hi: number, amp: number) {
-  const next = v + (Math.random() - 0.5) * amp
-  return Math.min(hi, Math.max(lo, next))
-}
+watch([playing, onScreen, tabVisible, step], () => {
+  clearTimeout(timer)
+  if (!playing.value || !onScreen.value || !tabVisible.value) return
+  timer = setTimeout(() => (step.value = (step.value + 1) % steps.length), now.value.ms)
+})
+const onVisibility = () => (tabVisible.value = !document.hidden)
 
 onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  timer = setInterval(() => {
-    cpu.value = [...cpu.value.slice(1), Math.round(walk(cpuNow.value, 6, 34, 12))]
-    mem.value = walk(mem.value, 64, 72, 0.8)
-    swap.value = walk(swap.value, 20, 25, 0.5)
-  }, 1800)
+  playing.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  io = new IntersectionObserver(([e]) => (onScreen.value = e.isIntersecting), { threshold: 0.25 })
+  if (story.value) io.observe(story.value)
+  document.addEventListener('visibilitychange', onVisibility)
 })
-onBeforeUnmount(() => clearInterval(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  io?.disconnect()
+  document.removeEventListener('visibilitychange', onVisibility)
+})
 </script>
 
 <template>
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-glow" aria-hidden="true" />
-    <div class="blob b1" aria-hidden="true" />
-    <div class="blob b2" aria-hidden="true" />
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <p class="kicker"><span class="dot" aria-hidden="true" />Free and open source<template v-if="version"> · v{{ version }}</template></p>
-        <h1 id="hero-title">
-          Your system never stops working.<br />
-          <span class="accent">Neither does SnitchD.</span>
-        </h1>
+    <div class="inner">
+      <div class="copy">
+        <h1 id="hero-title">The watchdog that snitches on your processes.</h1>
         <p class="lead">
-          An intelligent Linux process and resource watchdog that monitors system health, tracks abnormal behavior,
-          and keeps you informed.
+          SnitchD checks memory, CPU, disk and processes every few minutes and messages you when something is off.
+          You decide what to pause or end.
         </p>
         <div class="actions">
-          <a class="btn primary" :href="withBase('/download')">Download <span aria-hidden="true">→</span></a>
+          <a class="btn primary" :href="withBase('/download')">Download SnitchD</a>
           <a class="btn" :href="withBase('/getting-started/introduction')">Read the docs</a>
-          <a class="btn ghost" href="https://github.com/rakibulx33/Snitchd" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-            View on GitHub
-          </a>
         </div>
-        <ul class="badges" aria-label="Project facts">
-          <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg>Linux</li>
-          <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></svg>Bash</li>
-          <li><span class="dot ok" aria-hidden="true" />Open Source</li>
-        </ul>
+        <p class="facts">Free and open source for Linux. No root needed.<template v-if="version"> Version {{ version }}.</template></p>
       </div>
 
-      <figure class="monitor float" aria-label="Illustrative SnitchD monitor. Demonstration data, not your machine.">
-        <div class="chrome">
-          <span class="lights" aria-hidden="true"><i /><i /><i /></span>
-          <span class="title">snitchd — system monitor</span>
-          <span class="demo-tag">demo data</span>
-        </div>
-        <div class="grid">
-          <div class="panel">
-            <div class="label">CPU</div>
-            <div class="value">{{ cpuNow }}<small>%</small></div>
-            <svg class="spark" viewBox="0 0 240 52" preserveAspectRatio="none" aria-hidden="true">
-              <polyline :points="points" fill="none" stroke="#b45cff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-            </svg>
-          </div>
-          <div class="panel">
-            <div class="label">Memory</div>
-            <div class="value">{{ mem.toFixed(1) }}<small>%</small></div>
-            <div class="bar" role="img" :aria-label="`Memory ${mem.toFixed(0)} percent (demo)`"><i :style="{ width: mem + '%' }" /></div>
-            <div class="label sub">Swap</div>
-            <div class="value small">{{ swap.toFixed(1) }}<small>%</small></div>
-            <div class="bar cyan" role="img" :aria-label="`Swap ${swap.toFixed(0)} percent (demo)`"><i :style="{ width: swap + '%' }" /></div>
-          </div>
-          <div class="panel wide">
-            <div class="label">Top processes</div>
-            <table>
-              <thead><tr><th>PID</th><th>Name</th><th>CPU</th><th>RAM</th></tr></thead>
-              <tbody>
-                <tr v-for="p in procs" :key="p.pid">
-                  <td>{{ p.pid }}</td><td class="name">{{ p.name }}</td><td>{{ p.cpu.toFixed(1) }}%</td><td>{{ p.mem }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="panel wide health">
-            <div class="label">System health</div>
-            <ul>
-              <li><span class="ok">●</span> No threshold exceeded</li>
-              <li><span class="ok">●</span> Sampling every 5 minutes (default)</li>
-              <li><span class="ok">●</span> 0 zombie processes</li>
+      <figure
+        ref="story"
+        class="story"
+        aria-label="Illustration with invented data. A program left behind by a closed terminal uses 38 percent CPU. After two samples in a row SnitchD sends a Telegram message with the buttons Pause, Kill and Keep. You press Pause and the CPU use stops."
+      >
+        <div class="stage" aria-hidden="true">
+          <!-- The scene sits in the middle until the message arrives and pushes it up. -->
+          <div class="scene" :class="{ low: step < ALERT }">
+            <div class="dog"><LogoMark :state="now.mood" /></div>
+            <div v-if="scanning" :key="step" class="beam" />
+            <ul class="list">
+              <li v-for="p in above" :key="p.pid"><span>{{ p.name }} <i>{{ p.pid }}</i></span><b>{{ p.cpu }}%</b></li>
+              <li class="it" :class="`s${step}`">
+                <span>node <i>4127</i><em>{{ now.tag }}</em></span><b>{{ now.cpu }}%</b>
+              </li>
+              <li v-for="p in below" :key="p.pid"><span>{{ p.name }} <i>{{ p.pid }}</i></span><b>{{ p.cpu }}%</b></li>
             </ul>
           </div>
+
+          <div class="msg" :class="{ in: step >= ALERT, pressed: step === PAUSED }">
+            <p class="from">snitchd · devbox · 14:05</p>
+            <p>LEFTOVER PROCESS<br />node (pid 4127) was left behind by a closed terminal and still uses 38% CPU and 412 MiB.</p>
+            <div class="keys"><span class="pause">Pause</span><span>Kill</span><span>Keep</span></div>
+            <svg class="hand" viewBox="0 0 24 24" width="26" height="26"><path d="M5 2.5 19.5 13l-6.6 1-3.4 6.2Z" fill="#fff" stroke="#17131f" stroke-width="1.6" stroke-linejoin="round" /></svg>
+          </div>
         </div>
-        <figcaption>Illustrative demo data. This card does not monitor your machine.</figcaption>
+
+        <figcaption>
+          <button type="button" :aria-label="playing ? 'Pause the illustration' : 'Play the illustration'" @click="playing = !playing">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path v-if="playing" d="M6 4h4v16H6zM14 4h4v16h-4z" /><path v-else d="M7 4v16l13-8z" />
+            </svg>
+          </button>
+          <span>{{ now.say }}</span>
+        </figcaption>
       </figure>
     </div>
   </section>
 </template>
 
 <style scoped>
-.hero {
-  position: relative;
-  padding: 72px 24px 56px;
-  overflow: hidden;
-}
-.hero-glow {
-  position: absolute;
-  inset: -20% -10% auto -10%;
-  height: 560px;
-  background:
-    radial-gradient(520px 320px at 78% 30%, rgba(139, 53, 255, 0.22), transparent 70%),
-    radial-gradient(380px 260px at 12% 0%, rgba(40, 217, 232, 0.07), transparent 70%);
-  pointer-events: none;
-}
-.hero-inner {
-  position: relative;
-  max-width: 1152px;
-  margin: 0 auto;
-  display: grid;
-  gap: 48px;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr);
-}
+.hero { padding: 64px 24px 72px; }
+.inner { max-width: 1152px; margin: 0 auto; display: grid; gap: 56px; align-items: center; }
 @media (min-width: 960px) {
-  .hero-inner {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  }
-  .hero {
-    padding-top: 96px;
-  }
+  /* the navigation bar is fixed and 64px high from here up */
+  .hero { padding-top: 128px; }
+  .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
 }
-.kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 20px;
-  padding: 5px 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--vp-c-text-1);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  background: var(--vp-c-bg-alt);
+h1 { margin: 0; font-size: var(--size-hero); line-height: 1; color: var(--vp-c-text-1); }
+.lead { max-width: 31em; margin: 24px 0 32px; font-size: 18px; line-height: 1.6; color: var(--vp-c-text-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.facts { margin: 20px 0 0; font-size: 14px; line-height: 1.6; color: var(--vp-c-text-2); }
+
+/* ---- the story. Always dark: it is a terminal. ---- */
+.story { margin: 0; min-width: 0; }
+.stage {
+  position: relative; padding: 36px 24px 208px 32px; overflow: hidden; border-radius: 20px; background: #120c1f; color: #f5f5f7;
 }
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--snitchd-ok);
-  box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.18);
+.scene {
+  position: relative; display: grid; grid-template-columns: 34% 1fr; align-items: center; gap: 28px;
+  transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
-h1 {
-  margin: 0;
-  font-size: clamp(34px, 5vw, 52px);
-  line-height: 1.08;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  color: var(--vp-c-text-1);
+.scene.low { transform: translateY(86px); }
+.dog { position: relative; z-index: 2; color: #a866ff; }
+.list { position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; font-family: var(--vp-font-family-mono); font-size: 14px; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 7px 12px; color: #b9b3c9; }
+.list i { font-style: normal; color: #948ca8; }
+.list b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.list .it { position: relative; border-radius: 10px; transition: color 0.3s; }
+.it::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #ffb84d; opacity: 0; transition: opacity 0.35s; }
+.it em { display: block; font-style: normal; font-size: 12.5px; }
+.list .s1, .list .s2 { color: #ffb84d; }
+.s2::before { opacity: 0.16; transition-delay: 0.8s; }
+.list .s3, .list .s3 i { color: #17131f; }
+.s3::before { opacity: 1; }
+.list .s4 { color: #3ddc84; }
+
+/* The beam leaves the ">" eye and sweeps the list once per sample. */
+.beam {
+  position: absolute; z-index: 0; left: 12%; top: calc(50% - 130px); width: 100%; height: 260px;
+  clip-path: polygon(0 50%, 100% 8%, 100% 92%); transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(168, 102, 255, 0.55), rgba(168, 102, 255, 0.1));
+  animation: sweep 1.9s ease-in-out both;
 }
-.accent {
-  background: linear-gradient(90deg, var(--snitchd-primary), var(--snitchd-accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.lead {
-  max-width: 520px;
-  margin: 22px 0 28px;
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--vp-c-text-2);
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 20px;
-  border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-alt);
-  color: var(--vp-c-text-1) !important;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none !important;
-  transition: transform 0.15s, border-color 0.15s, background 0.15s;
-}
-.btn:hover {
-  border-color: var(--snitchd-accent);
-  transform: translateY(-1px);
-}
-.btn.primary {
-  background: linear-gradient(180deg, #9a4dff, #7a2bff);
-  border-color: transparent;
-  color: #fff !important;
-  box-shadow: 0 8px 24px -8px rgba(139, 53, 255, 0.6);
-}
-.btn.ghost {
-  background: transparent;
-}
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 26px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.badges li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-family: var(--vp-font-family-mono);
-  color: var(--vp-c-text-2);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
+@keyframes sweep {
+  0% { opacity: 0; transform: rotate(-26deg); }
+  18%, 82% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(22deg); }
 }
 
-/* ---- ambient motion ---- */
-.blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.5;
-  pointer-events: none;
-  will-change: transform;
+/* ---- the Telegram message ---- */
+.msg {
+  position: absolute; z-index: 3; right: 20px; bottom: 20px; width: min(372px, calc(100% - 40px)); padding: 13px 16px;
+  border-radius: 16px 16px 4px 16px; background: #fff; color: #17131f; font-size: 14px; line-height: 1.45;
+  opacity: 0; transform: translateY(24px) scale(0.96); transform-origin: 100% 100%;
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.blob.b1 {
-  top: 6%;
-  right: 8%;
-  width: 360px;
-  height: 360px;
-  background: rgba(139, 53, 255, 0.35);
-  animation: drift 16s ease-in-out infinite alternate;
-}
-.blob.b2 {
-  top: 40%;
-  left: 2%;
-  width: 280px;
-  height: 280px;
-  background: rgba(40, 217, 232, 0.16);
-  animation: drift 20s ease-in-out infinite alternate-reverse;
-}
-.hero-copy > * {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.hero-copy > :nth-child(2) { animation-delay: 0.08s; }
-.hero-copy > :nth-child(3) { animation-delay: 0.16s; }
-.hero-copy > :nth-child(4) { animation-delay: 0.24s; }
-.hero-copy > :nth-child(5) { animation-delay: 0.32s; }
-.monitor.float {
-  animation: rise 0.9s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both, bob 7s 1.2s ease-in-out infinite;
-}
-.btn.primary {
-  background-size: 200% 100%;
-}
-.btn.primary:hover {
-  box-shadow: 0 10px 30px -6px rgba(139, 53, 255, 0.8);
-}
-@keyframes drift {
-  to { transform: translate(-40px, 30px) scale(1.15); }
-}
-@keyframes rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes bob {
-  50% { transform: translateY(-8px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .blob, .monitor.float { animation: none; }
-}
+.msg.in { opacity: 1; transform: none; }
+.msg p { margin: 0; }
+.msg .from { margin-bottom: 3px; font-size: 12.5px; color: #66607a; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.keys span { padding: 7px 0; border-radius: 8px; background: #efe8fb; color: #5b16b8; font-weight: 600; text-align: center; transition: background-color 0.2s, color 0.2s; }
+.pressed .pause { background: #17803f; color: #fff; transition-delay: 0.7s; }
+.hand { position: absolute; left: 76px; bottom: 2px; opacity: 0; transform: translate(150px, 40px); }
+.pressed .hand { opacity: 1; transform: none; transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.15s; }
 
-/* ---- demo monitor ---- */
-.monitor {
-  margin: 0;
-  border: 1px solid var(--snitchd-border);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #11111a, #0a0a10);
-  box-shadow: 0 30px 80px -30px rgba(139, 53, 255, 0.45);
-  color: #f5f5f7;
+figcaption { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 14px; font-size: 15px; line-height: 1.4; color: var(--vp-c-text-1); }
+figcaption button {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--vp-c-divider);
+  border-radius: 50%; color: var(--vp-c-text-1); cursor: pointer; transition: border-color 0.15s;
 }
-.chrome {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--snitchd-border);
-  font-size: 12px;
-  font-family: var(--vp-font-family-mono);
-  color: #9696a5;
-}
-.lights {
-  display: inline-flex;
-  gap: 6px;
-}
-.lights i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ff5f57;
-}
-.lights i:nth-child(2) {
-  background: #febc2e;
-}
-.lights i:nth-child(3) {
-  background: #28c840;
-}
-.title {
-  flex: 1;
-  text-align: center;
-}
-.demo-tag {
-  padding: 2px 8px;
-  border: 1px solid #3a2f52;
-  border-radius: 6px;
-  color: #c9a6ff;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 14px;
-}
-.panel {
-  padding: 12px 14px;
-  border: 1px solid var(--snitchd-border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.015);
-  min-width: 0;
-}
-.panel.wide {
-  grid-column: 1 / -1;
-}
-.label {
-  font-size: 12px;
-  color: #9696a5;
-}
-.label.sub {
-  margin-top: 10px;
-}
-.value {
-  font-size: 26px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.value.small {
-  font-size: 18px;
-}
-.value small {
-  margin-left: 2px;
-  font-size: 0.6em;
-  color: #9696a5;
-}
-.spark {
-  display: block;
-  width: 100%;
-  height: 52px;
-  margin-top: 6px;
-}
-.bar {
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 99px;
-  background: #1d1a28;
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #8b35ff, #b45cff);
-  transition: width 1.2s ease;
-}
-.bar.cyan i {
-  background: linear-gradient(90deg, #1fb4c2, #28d9e8);
-}
-table {
-  width: 100%;
-  margin-top: 6px;
-  border-collapse: collapse;
-  font-family: var(--vp-font-family-mono);
-  font-size: 12px;
-  display: table;
-}
-th {
-  text-align: left;
-  font-weight: 500;
-  color: #6e6e7d;
-  padding: 3px 0;
-  background: transparent !important;
-  border: 0 !important;
-}
-td {
-  padding: 3px 0;
-  color: #d8d8e2;
-  border: 0 !important;
-  background: transparent !important;
-}
-td.name {
-  color: var(--snitchd-cyan);
-}
-.health ul {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  color: #d8d8e2;
-}
-.health li {
-  padding: 2px 0;
-}
-.ok {
-  color: var(--snitchd-ok);
-}
-figcaption {
-  padding: 0 16px 14px;
-  font-size: 12px;
-  color: #6e6e7d;
-}
-@media (max-width: 480px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hero {
-    padding-top: 48px;
-  }
-}
+figcaption button:hover { border-color: var(--vp-c-brand-1); }
 
-@media (max-width: 640px) {
-  .monitor .panel.wide {
-    display: none;
-  }
+@media (max-width: 560px) {
+  .hero { padding: 40px 20px 56px; }
+  .inner { gap: 40px; }
+  .stage { padding: 24px 10px 204px 16px; }
+  .scene { grid-template-columns: 26% 1fr; gap: 10px; }
+  .list { font-size: 13px; }
+  .list li { padding: 6px 8px; }
+  .msg { right: 12px; bottom: 12px; width: calc(100% - 24px); }
 }
 </style>

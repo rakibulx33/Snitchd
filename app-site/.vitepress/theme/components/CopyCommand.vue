@@ -44,6 +44,7 @@ async function copy() {
 
 <style scoped>
 .cmd {
+  --snitchd-cyan: #28d9e8; /* always on a dark terminal */
   position: relative;
   background: var(--snitchd-terminal-bg);
   border: 1px solid var(--vp-c-divider);
@@ -88,5 +89,14 @@ async function copy() {
   border-color: var(--vp-c-brand-1);
   color: #fff;
   background: rgba(139, 53, 255, 0.18);
+}
+/* Phones: the button gets its own row, so it never covers a command. */
+@media (max-width: 560px) {
+  .cmd-body {
+    padding: 62px 18px 16px;
+  }
+  .cmd-copy {
+    min-height: 44px;
+  }
 }
 </style>

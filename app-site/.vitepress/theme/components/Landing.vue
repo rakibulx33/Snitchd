@@ -6,7 +6,7 @@ import DashboardShowcase from './DashboardShowcase.vue'
 import InstallTabs from './InstallTabs.vue'
 import TerminalDemo from './TerminalDemo.vue'
 import FaqList from './FaqList.vue'
-import CountUp from './CountUp.vue'
+import LogoMark from './LogoMark.vue'
 
 // Numbers are facts from the code and docs: 16 settings, five screens, ten tutorials, no root.
 const stats = [
@@ -57,8 +57,8 @@ const security = [
 
     <section class="stats" aria-label="SnitchD in numbers">
       <ul>
-        <li v-for="(st, i) in stats" :key="st.label" v-reveal="i * 80">
-          <strong><CountUp :to="st.n" /></strong>
+        <li v-for="st in stats" :key="st.label">
+          <strong>{{ st.n }}</strong>
           <span>{{ st.label }}</span>
         </li>
       </ul>
@@ -68,7 +68,7 @@ const security = [
       <div class="wrap">
         <h2 id="paths-title">What do you want to do?</h2>
         <ul>
-          <li v-for="(p, i) in paths" :key="p.t" v-reveal="i * 60">
+          <li v-for="p in paths" :key="p.t">
             <a :href="withBase(p.l)">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="p.icon" /></svg>
               <span><strong>{{ p.t }}</strong><small>{{ p.d }}</small></span>
@@ -81,11 +81,10 @@ const security = [
 
     <section class="block intro" aria-labelledby="intro-title">
       <div class="wrap narrow">
-        <p class="eyebrow">Introduction</p>
-        <h2 id="intro-title">Know what's happening inside your Linux system.</h2>
+        <h2 id="intro-title">Machines rarely fail all at once.</h2>
         <div class="cols">
           <p>
-            Servers and laptops rarely fail all at once. A program leaks memory for days, a closed terminal leaves a busy
+            A program leaks memory for days, a closed terminal leaves a busy
             process behind, a disk fills up slowly. By the time something breaks, the cause started hours ago.
           </p>
           <p>
@@ -103,17 +102,16 @@ const security = [
 
     <section class="block features" aria-labelledby="features-title">
       <div class="wrap">
-        <p class="eyebrow">Features</p>
         <h2 id="features-title">Everything a small watchdog should do.</h2>
 
         <p class="sub">Twelve things SnitchD does, grouped by what they are for. Each card opens its guide.</p>
-        <ul class="cards">
-          <li v-for="(c, i) in features" :key="c.t" v-reveal="(i % 3) * 90">
+        <ul v-reveal class="cards">
+          <li v-for="c in features" :key="c.t">
             <a v-spot :href="withBase(c.l)">
               <span class="tag">{{ c.g }}</span>
               <h3>{{ c.t }}</h3>
               <p>{{ c.d }}</p>
-              <span class="go">Read the guide →</span>
+              <span class="go">Read the guide</span>
             </a>
           </li>
         </ul>
@@ -122,14 +120,13 @@ const security = [
 
     <section class="block demo" aria-labelledby="demo-title">
       <div class="wrap center">
-        <p class="eyebrow">Try it</p>
-        <h2 id="demo-title">Drive the dashboard from your browser.</h2>
+        <h2 id="demo-title">Take the dashboard for a walk.</h2>
         <p class="sub">
           A safe imitation with invented data. Pause a process, end a zombie's parent, change a limit. Press
           <code>1</code>–<code>4</code>, the arrow keys, <code>z</code> and <code>k</code> like the real thing.
         </p>
         <div v-reveal><TerminalDemo /></div>
-        <p class="more center-row"><a :href="withBase('/user-guide/dashboard-overview')">Every screen and shortcut →</a></p>
+        <p class="more center-row"><a :href="withBase('/user-guide/dashboard-overview')">See every screen and shortcut</a></p>
       </div>
     </section>
 
@@ -138,7 +135,6 @@ const security = [
 
     <section class="block install" aria-labelledby="install-title">
       <div class="wrap narrow">
-        <p class="eyebrow">Quick installation</p>
         <h2 id="install-title">Up and running in four commands.</h2>
         <p class="sub">
           Needs a Linux machine with Bash, <code>curl</code>, <code>gawk</code>, <code>flock</code> and <code>cron</code>.
@@ -147,7 +143,7 @@ const security = [
         </p>
         <InstallTabs />
         <p class="more">
-          <a :href="withBase('/download')">Download page →</a>
+          <a :href="withBase('/download')">Go to the download page</a>
           <a :href="withBase('/installation/overview')">Complete installation guide</a>
           <a :href="withBase('/installation/prerequisites')">Prerequisites</a>
           <a :href="withBase('/troubleshooting/installation')">Installation problems</a>
@@ -157,33 +153,32 @@ const security = [
 
     <section class="block secure" aria-labelledby="sec-title">
       <div class="wrap">
-        <p class="eyebrow">Security</p>
         <h2 id="sec-title">Careful with your system, and with your secrets.</h2>
-        <ul class="sec-grid">
-          <li v-for="(s, i) in security" :key="s.t" v-spot v-reveal="(i % 3) * 90">
+        <ul v-reveal class="sec-grid">
+          <li v-for="s in security" :key="s.t" v-spot>
             <h3>{{ s.t }}</h3>
             <p>{{ s.d }}</p>
           </li>
         </ul>
-        <p class="more"><a :href="withBase('/security/overview')">Read the security guide →</a></p>
+        <p class="more"><a :href="withBase('/security/overview')">Read the security guide</a></p>
       </div>
     </section>
 
     <section class="block faq" aria-labelledby="faq-title">
       <div class="wrap narrow">
-        <p class="eyebrow">FAQ</p>
         <h2 id="faq-title">Quick answers.</h2>
         <div class="faq-list"><FaqList :limit="5" /></div>
-        <p class="more"><a :href="withBase('/faq')">All questions →</a><a :href="withBase('/community')">Ask the community</a></p>
+        <p class="more"><a :href="withBase('/faq')">See all questions</a><a :href="withBase('/community')">Ask the community</a></p>
       </div>
     </section>
 
     <section class="cta" aria-labelledby="cta-title">
       <div class="wrap narrow center">
-        <h2 id="cta-title">Start monitoring your Linux system.</h2>
+        <LogoMark class="cta-mark" />
+        <h2 id="cta-title">Put a watchdog on your machine.</h2>
         <p>Install it in a minute. Remove it just as easily with <code>./uninstall.sh</code>.</p>
         <div class="actions">
-          <a class="btn primary" :href="withBase('/download')">Download SnitchD →</a>
+          <a class="btn primary" :href="withBase('/download')">Download SnitchD</a>
           <a class="btn" :href="withBase('/getting-started/introduction')">Read the docs</a>
           <a class="btn" href="https://github.com/rakibulx33/Snitchd" target="_blank" rel="noopener">GitHub Repository</a>
         </div>
@@ -209,19 +204,12 @@ const security = [
 .block {
   padding: 72px 24px;
 }
-.eyebrow {
-  margin: 0 0 8px;
-  font-family: var(--vp-font-family-mono);
-  font-size: 13px;
-  color: var(--snitchd-cyan);
-}
 h2 {
   margin: 0;
   border: 0 !important;
   padding: 0 !important;
-  font-size: clamp(26px, 3.4vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: var(--size-section);
+  line-height: 1.08;
 }
 h3 {
   margin: 0;
@@ -268,13 +256,11 @@ code {
 .stats strong {
   font-size: clamp(30px, 4vw, 40px);
   line-height: 1;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-family: var(--snitchd-font-display);
+  font-weight: 650;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(90deg, var(--snitchd-primary), var(--snitchd-cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--vp-c-brand-1);
 }
 .stats span {
   font-size: 13.5px;
@@ -288,9 +274,6 @@ code {
 }
 
 /* demo + faq */
-.demo {
-  background: radial-gradient(700px 320px at 50% 0%, rgba(139, 53, 255, 0.12), transparent 70%);
-}
 .demo .sub {
   max-width: 640px;
   margin-left: auto;
@@ -317,12 +300,9 @@ code {
   text-decoration: none;
 }
 .tag {
-  margin: 0 0 10px;
-  font-family: var(--vp-font-family-mono);
-  font-size: 11.5px;
-  color: var(--vp-c-brand-1);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--vp-c-text-2);
 }
 .cards {
   display: grid;
@@ -433,8 +413,12 @@ code {
 /* final CTA */
 .cta {
   padding: 88px 24px;
-  background: radial-gradient(600px 260px at 50% 0%, rgba(139, 53, 255, 0.2), transparent 70%);
   border-top: 1px solid var(--vp-c-divider);
+}
+.cta-mark {
+  width: 88px;
+  margin: 0 auto 24px;
+  color: var(--vp-c-brand-1);
 }
 .cta p {
   margin: 14px 0 28px;
@@ -445,28 +429,6 @@ code {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-}
-.btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: 46px;
-  padding: 0 22px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  background: var(--vp-c-bg-alt);
-  color: var(--vp-c-text-1) !important;
-  font-weight: 600;
-  text-decoration: none !important;
-  transition: border-color 0.15s, transform 0.15s;
-}
-.btn:hover {
-  border-color: var(--snitchd-accent);
-  transform: translateY(-1px);
-}
-.btn.primary {
-  background: linear-gradient(180deg, #9a4dff, #7a2bff);
-  border-color: transparent;
-  color: #fff !important;
 }
 @media (max-width: 640px) {
   .block,

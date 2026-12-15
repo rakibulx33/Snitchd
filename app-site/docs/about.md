@@ -4,6 +4,8 @@ description: "About SnitchD: what it is, who maintains it, its design principles
 
 # About SnitchD
 
+<LogoMark label="SnitchD logo: a watchdog in profile whose eye and mouth are a shell prompt" style="width:120px;color:var(--vp-c-brand-1);margin:24px 0" />
+
 SnitchD is an open-source **Linux process and resource watchdog** written in Bash. It samples your machine every few minutes, warns you on Telegram or email when memory, CPU, disk or processes go wrong, and gives you a terminal dashboard to look around and act.
 
 ## Project facts
@@ -37,6 +39,10 @@ SnitchD is an open-source **Linux process and resource watchdog** written in Bas
 This site is the official app site for SnitchD: a landing page, the documentation, a user guide, a download page, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder of the repository, kept separate from the watchdog code, and published with GitHub Pages. The screenshots and architecture diagrams are the repository's own (`docs/images/`, `docs/diagrams/`); the screenshots use invented demo data. Every command, option and default was checked against the code at version 2.1.0.
 
 Something wrong or missing? Use **Edit this page on GitHub** at the bottom of any page.
+
+## The logo
+
+A watchdog in profile. Its eye is the shell prompt `>` and its mouth is the cursor `_`, because SnitchD lives in the terminal and speaks up when something is wrong. On this site the ear shows its mood: up when something needs attention, leaning back when all is calm.
 
 ## License
 

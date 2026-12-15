@@ -46,7 +46,7 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 .list { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg-alt); }
 .list button {
-  min-height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: transparent;
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: transparent;
   color: var(--vp-c-text-2); font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s;
 }
 .list button:hover { color: var(--vp-c-text-1); }

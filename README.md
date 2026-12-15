@@ -1,3 +1,5 @@
+<img src="app-site/docs/public/logo.svg" alt="" width="96">
+
 # snitchd
 
 [![ci](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml/badge.svg)](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml)
@@ -9,6 +11,8 @@ dashboard to look around and act. It reads the kernel directly from `/proc`, wit
 ![snitchd live dashboard: system overview, memory and CPU meters, top memory and CPU processes](docs/images/live.png)
 
 *The screenshots use invented demo data.*
+
+Documentation, user guide and FAQ: <https://rakibulx33.github.io/Snitchd/>
 
 ## Quick start
 

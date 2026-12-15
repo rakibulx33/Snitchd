@@ -37,8 +37,17 @@ the repository files are the source of truth. The version shown on the site is r
 
 ## Motion and accessibility
 
-All animation is CSS or one `IntersectionObserver`, with no animation library. Everything is switched off under
+Motion is CSS plus small timers, with no animation library, and each piece explains something: the hero tells the
+`leftover` rule as a five-step story, the steps under "One small check" light up in sampling order, and the logo's
+ear shows the mood. The hero has a pause button and stops off screen. Nothing moves by itself under
 `prefers-reduced-motion`. The interactive demo is keyboard operable and uses only invented data.
+
+## Brand
+
+`brand/mark.mjs` holds the logo shapes. `components/LogoMark.vue` draws the living version. After changing the
+shapes run `npm run brand` (needs Chrome or Chromium) to regenerate `logo.svg`, `favicon.svg`, the app icons and
+`og.png`, and commit the results. Headings use Space Grotesk, text uses the Inter that VitePress ships, and code
+uses JetBrains Mono. All are self-hosted.
 
 ## Deploy
 

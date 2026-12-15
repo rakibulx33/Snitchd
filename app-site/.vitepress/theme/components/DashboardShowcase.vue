@@ -79,7 +79,6 @@ function onKey(e: KeyboardEvent) {
 <template>
   <section class="show" aria-labelledby="show-title">
     <div class="wrap">
-      <p class="eyebrow">Terminal dashboard</p>
       <h2 id="show-title">See everything. Act when you choose to.</h2>
       <p class="sub">
         <code>snitchd dashboard</code> is driven by the arrow keys and the mouse. These are real screenshots from the
@@ -115,7 +114,7 @@ function onKey(e: KeyboardEvent) {
         <img :src="withBase(`/images/${t.img}.png`)" :alt="t.alt" width="1719" height="1068" loading="lazy" decoding="async" />
         <div class="caption">
           <p><kbd>{{ t.key }}</kbd> {{ t.text }}</p>
-          <a :href="withBase(t.link)">Learn more →</a>
+          <a :href="withBase(t.link)">Learn more</a>
         </div>
       </div>
     </div>
@@ -130,18 +129,12 @@ function onKey(e: KeyboardEvent) {
   max-width: 1152px;
   margin: 0 auto;
 }
-.eyebrow {
-  margin: 0 0 8px;
-  font-family: var(--vp-font-family-mono);
-  font-size: 13px;
-  color: var(--snitchd-cyan);
-}
 h2 {
   margin: 0;
   border: 0 !important;
   padding: 0 !important;
-  font-size: clamp(26px, 3.4vw, 36px);
-  letter-spacing: -0.02em;
+  font-size: var(--size-section);
+  line-height: 1.08;
 }
 .sub {
   max-width: 680px;
