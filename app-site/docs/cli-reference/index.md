@@ -46,7 +46,7 @@ That is the program's own `--help` output.
 | Form | Output |
 | --- | --- |
 | `snitchd`, `snitchd --help`, `-h`, `help` | The usage text above, exit status `0`. |
-| `snitchd --version`, `-V`, `version` | `snitchd 2.1.0` |
+| `snitchd --version`, `-V`, `version` | `snitchd 2.2.0` |
 | `snitchd <unknown>` | The usage text on standard error, exit status `1`. |
 
 ## Behavior shared by every command

@@ -6,11 +6,15 @@ description: The current SnitchD version, what changed across releases, and wher
 
 ## Current version
 
-**SnitchD 2.1.0** (`snitchd --version` prints `snitchd 2.1.0`). This documentation was verified against that version.
+**SnitchD 2.2.0** (`snitchd --version` prints `snitchd 2.2.0`). This documentation was verified against that version.
 
 ## Release history
 
 From the repository's `CHANGELOG.md`:
+
+### 2.2.0
+
+A new look for the terminal dashboard: the watchdog logo, six colour themes (`DASH_THEME`, the `T` key), 24-bit colour with a 256-colour fallback, and calmer action buttons. See the [changelog](/changelog).
 
 ### 2.1.0
 

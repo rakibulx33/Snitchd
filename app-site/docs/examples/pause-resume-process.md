@@ -89,7 +89,7 @@ timestamp,rule,severity,pid,comm,detail,notified
 2026-12-15T00:57:48,kill,info,17078,sleep,SIGTERM,0
 ```
 
-(Real output from SnitchD 2.1.0; times will differ.)
+(Real output from SnitchD 2.2.0; times will differ.)
 
 ## Safety notes
 

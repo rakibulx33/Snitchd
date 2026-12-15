@@ -8,9 +8,9 @@ import TerminalDemo from './TerminalDemo.vue'
 import FaqList from './FaqList.vue'
 import LogoMark from './LogoMark.vue'
 
-// Numbers are facts from the code and docs: 16 settings, five screens, ten tutorials, no root.
+// Numbers are facts from the code and docs: 17 settings, five screens, ten tutorials, no root.
 const stats = [
-  { n: 16, label: 'settings, all editable in the dashboard' },
+  { n: 17, label: 'settings, all editable in the dashboard' },
   { n: 5, label: 'dashboard screens, keyboard and mouse' },
   { n: 10, label: 'step-by-step tutorials' },
   { n: 0, label: 'root access or sudo needed' },

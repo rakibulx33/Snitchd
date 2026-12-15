@@ -33,7 +33,7 @@ SnitchD does not have a verbose "log level". Its records are structured files in
 | **Default** | `100000` |
 | **Accepted** | A whole number from 1 to 999,999,999; anything else falls back to the default. |
 
-A file is trimmed only when it grows **10% past** the limit, back to its newest rows (CSV files keep their header). This avoids rewriting a full log on every sample. It is an optional line you add to the config file yourself (it is not one of the 16 settings and not in `config get`):
+A file is trimmed only when it grows **10% past** the limit, back to its newest rows (CSV files keep their header). This avoids rewriting a full log on every sample. It is an optional line you add to the config file yourself (it is not one of the 17 settings and not in `config get`):
 
 ```bash
 echo 'SNITCHD_LOG_MAX_ROWS=50000' >> ~/.config/snitchd/snitchd.conf

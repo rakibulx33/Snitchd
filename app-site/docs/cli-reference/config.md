@@ -8,7 +8,7 @@ description: "Reference for snitchd config get and config set: syntax, validatio
 
 **Syntax:** `snitchd config get`
 
-**Description:** Prints all 16 settings as `KEY=value`. The Telegram bot token and the heartbeat URL are secrets and appear only as `set` or `not set`.
+**Description:** Prints all 17 settings as `KEY=value`. The Telegram bot token and the heartbeat URL are secrets and appear only as `set` or `not set`.
 
 **Arguments:** none.
 
@@ -30,7 +30,7 @@ The full expected output is on the [Configuration File](/configuration/config-fi
 
 | Argument | Meaning |
 | --- | --- |
-| `KEY` | One of the 16 setting names, for example `CPU_MAX_PCT`. |
+| `KEY` | One of the 17 setting names, for example `CPU_MAX_PCT`. |
 | *(stdin)* | The new value. Trailing newlines are removed. |
 
 **Examples:**

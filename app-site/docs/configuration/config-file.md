@@ -22,7 +22,7 @@ CPU_MAX_PCT=90
 TELEGRAM_CHAT_ID="123456789"
 ```
 
-Every line is optional. The example file ships with all 16 lines and short comments.
+Every line is optional. The example file ships with all 17 lines and short comments.
 
 ## The permission rule
 
@@ -90,7 +90,7 @@ snitchd: config: refused. Unknown setting or bad value for 'CPU_MAX_PCT'
 
 ### What `config set` does
 
-1. Checks the key is one of the 16 and the value is safe (rules below).
+1. Checks the key is one of the 17 and the value is safe (rules below).
 2. Takes a lock (`snitchd.conf.lock`) so the dashboard and bot cannot write at once.
 3. Writes a **new private file** (mode 600), keeping every other line, dropping the old line for this key, and appending `KEY="value"`.
 4. Renames it over the old file in one step. A symlinked config stays a symlink.

@@ -37,7 +37,7 @@ snitchd dashboard
 ```
 
 ::: tip The documentation follows the code
-Every command, option and default on this site was checked against the repository at version **2.1.0**. If you ever find a page that disagrees with the program, [open an issue](/development/reporting-bugs).
+Every command, option and default on this site was checked against the repository at version **2.2.0**. If you ever find a page that disagrees with the program, [open an issue](/development/reporting-bugs).
 :::
 
 ## About the screenshots

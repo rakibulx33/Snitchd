@@ -30,7 +30,7 @@ tail -n 20 ~/.local/state/snitchd/cron.log    # did scheduled runs print errors?
 
 | Result | Meaning |
 | --- | --- |
-| `snitchd 2.1.0`, `ok: ...`, `test alert sent`, empty `cron.log` | All good. |
+| `snitchd 2.2.0`, `ok: ...`, `test alert sent`, empty `cron.log` | All good. |
 | `command not found` | [PATH](/troubleshooting/permissions#snitchd-command-not-found) |
 | `stale: ...` | [Scheduling](/troubleshooting/scheduling) |
 | `test alert failed` | [Notifications](/troubleshooting/notifications) |

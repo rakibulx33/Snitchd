@@ -31,7 +31,7 @@ cd Snitchd
 snitchd --version
 ```
 
-You should see `snitchd 2.1.0`. If the shell says `command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and try again (the installer printed a note about this).
+You should see `snitchd 2.2.0`. If the shell says `command not found`, run `export PATH="$HOME/.local/bin:$PATH"` and try again (the installer printed a note about this).
 
 ### 3. Take a sample now
 

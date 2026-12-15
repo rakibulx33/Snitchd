@@ -14,7 +14,7 @@ make test
 
 which is the same as `bash tests/run.sh`. The runner executes each `tests/test_*.sh` in its own Bash and prints `PASS` or `FAIL` per suite, ending with `ran N test suite(s), M failed`. It exits with the number of failed suites.
 
-For SnitchD 2.1.0 the whole suite was run while writing this page: **15 suites, 0 failed**. (Lines such as `Killed` in the output come from the tests' own helper processes, not failures.)
+For SnitchD 2.2.0 the whole suite was run while writing this page: **15 suites, 0 failed**. (Lines such as `Killed` in the output come from the tests' own helper processes, not failures.)
 
 ## Fake `/proc` trees
 

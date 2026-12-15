@@ -40,7 +40,7 @@ Loads `lib/common.sh`, then every other module, and dispatches commands. It is a
 
 | File | Responsibility |
 | --- | --- |
-| `common.sh` | Defaults and validation of the 16 settings, `config get/set`, the permission check, CSV logging (`log_row`), trimming (`log_trim`), small helpers (`kv_get`, `num_lt`, `num_gt`). |
+| `common.sh` | Defaults and validation of the 17 settings, `config get/set`, the permission check, CSV logging (`log_row`), trimming (`log_trim`), small helpers (`kv_get`, `num_lt`, `num_gt`). |
 | `mem.sh` | `mem_summary`, `mem_top`. |
 | `proc.sh` | `proc_scan` (one awk reads all processes), `proc_list`, `proc_state_counts`, `proc_zombies`, `proc_orphans`, `proc_tree`, `proc_info`, `proc_start_time`. |
 | `cpu.sh` | `cpu_usage`, `cpu_load`, `cpu_ctxt`, `cpu_top`. |

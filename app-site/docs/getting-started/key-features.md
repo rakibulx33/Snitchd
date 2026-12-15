@@ -4,7 +4,7 @@ description: The complete feature list of SnitchD with a link to the guide for e
 
 # Key Features
 
-Every feature below exists in the repository at version 2.1.0. Click through for how to use it.
+Every feature below exists in the repository at version 2.2.0. Click through for how to use it.
 
 ## Monitoring
 

@@ -24,7 +24,7 @@ SnitchD watches your machine and can signal processes, and it can talk to Telegr
 | --- | --- | --- |
 | Config file | Refuses to start if group or others can read it. Installed with mode `600`. | [Configuration and Credentials](/security/config-and-credentials) |
 | Token | Passed to `curl` on standard input, never on a command line. Hidden when typed. Masked in `config get`. | [Configuration and Credentials](/security/config-and-credentials) |
-| Config writes | Only 16 known keys, with strict values, because the file is run as shell code. | [Configuration File](/configuration/config-file#validation-rules) |
+| Config writes | Only 17 known keys, with strict values, because the file is run as shell code. | [Configuration File](/configuration/config-file#validation-rules) |
 | State folder | Mode `700`. | [Logging Configuration](/configuration/logging) |
 | Telegram control | Answers only the configured **private** chat. One-time codes and buttons. | [Telegram Access](/security/telegram-access) |
 | Process control | Confirmation first, start time re-checked, critical processes refused. | [Process Control Safeguards](/security/process-safeguards) |

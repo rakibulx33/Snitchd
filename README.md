@@ -3,6 +3,7 @@
 # snitchd
 
 [![ci](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml/badge.svg)](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/rakibulx33/Snitchd)](https://github.com/rakibulx33/Snitchd/releases/latest)
 
 A lightweight Linux process and resource watchdog written in Bash. It samples your machine every few minutes,
 warns you on Telegram or email when memory, CPU, disk or processes go wrong, and gives you a terminal

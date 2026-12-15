@@ -15,7 +15,7 @@ snitchd --version
 Expected output (for this release):
 
 ```text
-snitchd 2.1.0
+snitchd 2.2.0
 ```
 
 `snitchd: command not found` means `~/.local/bin` is not on your `PATH`; see [Command Not Found](/troubleshooting/permissions).
@@ -27,7 +27,7 @@ ls -l ~/.config/snitchd/snitchd.conf
 snitchd config get
 ```
 
-The first line of `ls` output should begin with `-rw-------` (mode `600`). `snitchd config get` lists all 16 settings. The bot token and heartbeat URL are shown only as `set` or `not set`. See [Configuration File](/configuration/config-file).
+The first line of `ls` output should begin with `-rw-------` (mode `600`). `snitchd config get` lists all 17 settings. The bot token and heartbeat URL are shown only as `set` or `not set`. See [Configuration File](/configuration/config-file).
 
 ## 3. The schedule exists
 

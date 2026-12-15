@@ -13,7 +13,7 @@ SnitchD is an open-source **Linux process and resource watchdog** written in Bas
 | | |
 | --- | --- |
 | **Name** | SnitchD (command: `snitchd`) |
-| **Version** | 2.1.0 |
+| **Version** | 2.2.0 |
 | **Language** | Bash, with three small C demo programs and short `python3 -I` snippets for Telegram |
 | **License** | MIT |
 | **Repository** | [github.com/rakibulx33/Snitchd](https://github.com/rakibulx33/Snitchd) |
@@ -36,7 +36,7 @@ SnitchD is an open-source **Linux process and resource watchdog** written in Bas
 
 ## About this website
 
-This site is the official app site for SnitchD: a landing page, the documentation, a user guide, a download page, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder of the repository, kept separate from the watchdog code, and published with GitHub Pages. The screenshots and architecture diagrams are the repository's own (`docs/images/`, `docs/diagrams/`); the screenshots use invented demo data. Every command, option and default was checked against the code at version 2.1.0.
+This site is the official app site for SnitchD: a landing page, the documentation, a user guide, a download page, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder of the repository, kept separate from the watchdog code, and published with GitHub Pages. The screenshots and architecture diagrams are the repository's own (`docs/images/`, `docs/diagrams/`); the screenshots use invented demo data. Every command, option and default was checked against the code at version 2.2.0.
 
 Something wrong or missing? Use **Edit this page on GitHub** at the bottom of any page.
 

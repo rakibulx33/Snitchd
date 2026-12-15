@@ -25,7 +25,7 @@ From top to bottom the dashboard shows:
 | **Live** | `F1` or `1` | System overview, memory and swap, CPU and process states, top memory and CPU consumers. See [Live Monitoring](/user-guide/live-monitoring). |
 | **History** | `F2` or `2` | Every alert, newest first. See [History](/user-guide/history). |
 | **Processes** | `F3` or `3` | All processes by state, as boxes or a table. See [Process Explorer](/user-guide/process-explorer). |
-| **Settings** | `F4` or `4` | All 16 settings, editable. See [Settings](/user-guide/settings). |
+| **Settings** | `F4` or `4` | All 17 settings, editable. See [Settings](/user-guide/settings). |
 | **Control** | `F5` or `5` | Everyday actions. See [Process Control](/user-guide/process-control#the-control-screen). |
 | **Report** | `6` | Today's summary. See [Daily Reports](/user-guide/daily-reports). |
 | **Help** | `h` or `?` | The built-in key list. |
@@ -46,6 +46,7 @@ These are taken from the dashboard's own help screen and key handler.
 | `Enter` | Inspect the process, change the setting, or run the action. |
 | `F6` or `p` | Freeze or unfreeze the screen. |
 | `F7` | Refresh now. |
+| `T` | Next colour theme (saved). See [Dashboard themes](/user-guide/settings#dashboard-themes). |
 | `h` or `?` | Help. |
 | `q` or `Esc` | Back to Live. `q` on Live quits. `Esc` on Live clears search and filter. |
 

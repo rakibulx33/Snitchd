@@ -1,0 +1,59 @@
+name: release
+
+# Publishes a GitHub Release with notes taken from CHANGELOG.md.
+#   New version:  bump VERSION in bin/snitchd, add "## x.y.z" to CHANGELOG.md, then
+#                 git tag -a vx.y.z -m "snitchd x.y.z" && git push origin vx.y.z
+#   Older tag:    Actions -> release -> Run workflow, and give the existing tag (for example v2.1.0).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish, for example v2.1.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - name: Check the tag matches the program version
+        run: |
+          version=$(sed -n 's/^VERSION="\(.*\)"/\1/p' bin/snitchd | head -1)
+          [ "v$version" = "$TAG" ] || { echo "tag $TAG does not match VERSION=$version in bin/snitchd"; exit 1; }
+
+      - name: Lint and test the tagged code
+        run: |
+          sudo apt-get install -y --no-install-recommends shellcheck gawk >/dev/null
+          make lint
+          make test
+
+      - name: Write the release notes from CHANGELOG.md
+        run: |
+          # notes come from the tagged commit when it has them, else from main (older tags)
+          [ -f CHANGELOG.md ] && grep -q "^## ${TAG#v}\$" CHANGELOG.md || git show origin/main:CHANGELOG.md > CHANGELOG.md
+          awk -v v="${TAG#v}" '/^## /{p=($2==v);next} p' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "no section '## ${TAG#v}' in CHANGELOG.md"; exit 1; }
+          {
+            echo
+            echo "---"
+            echo "**Install:** \`git clone https://github.com/${{ github.repository }}.git && cd Snitchd && ./install.sh\`"
+            echo "**Update:** \`git pull && ./install.sh\`. Your config is kept."
+            echo "**Docs:** https://rakibulx33.github.io/Snitchd/"
+          } >> notes.md
+
+      - name: Create the release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "release $TAG already exists"; exit 0; }
+          gh release create "$TAG" --verify-tag --title "SnitchD ${TAG#v}" --notes-file notes.md --latest

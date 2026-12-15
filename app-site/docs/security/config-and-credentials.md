@@ -37,7 +37,7 @@ Anything on a command line is visible to every user through `ps` and `/proc/PID/
 
 ## Protection 3: safe writes
 
-`config set` only accepts the 16 known keys, with values restricted to safe characters (no quotes, `$`, spaces or newlines), because the file is *run* as shell code. It writes a private temporary file and renames it over the old one in a single step, under a lock.
+`config set` only accepts the 17 known keys, with values restricted to safe characters (no quotes, `$`, spaces or newlines), because the file is *run* as shell code. It writes a private temporary file and renames it over the old one in a single step, under a lock.
 
 ## Good habits
 

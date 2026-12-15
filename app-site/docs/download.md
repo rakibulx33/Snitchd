@@ -15,6 +15,14 @@ description: "Install SnitchD in four commands, check that it works, update it a
 There is deliberately no one-line web installer. Clone, read, then run.
 :::
 
+## Releases
+
+Every version is published as a [GitHub release](https://github.com/rakibulx33/Snitchd/releases) with its notes and a source download. The [latest release](https://github.com/rakibulx33/Snitchd/releases/latest) is the one this page describes. To install a specific version, clone and check out its tag:
+
+```bash
+git clone --branch v2.2.0 https://github.com/rakibulx33/Snitchd.git
+```
+
 ## Before you start
 
 You need a Linux machine (Ubuntu and Debian are tested) with Bash 5 or newer. On Ubuntu or Debian one command installs everything:

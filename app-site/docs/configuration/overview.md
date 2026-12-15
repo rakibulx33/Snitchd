@@ -1,10 +1,10 @@
 ---
-description: All 16 SnitchD settings at a glance, the three ways to change them, and how to read the rest of the configuration section.
+description: All 17 SnitchD settings at a glance, the three ways to change them, and how to read the rest of the configuration section.
 ---
 
 # Configuration Overview
 
-SnitchD has **16 settings**. Every one is optional: a missing line simply uses its default. The settings live in one file, `~/.config/snitchd/snitchd.conf`.
+SnitchD has **17 settings**. Every one is optional: a missing line simply uses its default. The settings live in one file, `~/.config/snitchd/snitchd.conf`.
 
 ## All settings
 
@@ -26,6 +26,7 @@ SnitchD has **16 settings**. Every one is optional: a missing line simply uses i
 | `EMAIL_ENABLED` | `0` | [Notification Settings](/configuration/notification-settings) |
 | `EMAIL_TO` | empty | [Notification Settings](/configuration/notification-settings) |
 | `HEARTBEAT_URL` | empty | [Heartbeat Configuration](/configuration/heartbeat) |
+| `DASH_THEME` | `snitchd` | [Dashboard themes](/user-guide/settings#dashboard-themes) |
 
 A few extra environment variables exist for logging, testing and the installer. They are not settings; see [Logging Configuration](/configuration/logging).
 

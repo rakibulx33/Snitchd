@@ -1,5 +1,5 @@
 ---
-description: "The Settings screen: all 16 options, how to change each kind of value, and how changes are saved."
+description: "The Settings screen: all 17 options, how to change each kind of value, and how changes are saved."
 ---
 
 # Settings
@@ -18,6 +18,7 @@ The kind of value decides the keys:
 | **On/off toggle** (*Send to Telegram*, *Send email*) | `Space` or `Enter` switches it. |
 | **Text** (*Chat id*, *Email address*) | `Enter` opens a prompt at the bottom. An empty answer changes nothing; `-` clears the value. |
 | **Secret** (*Bot token*, *Heartbeat URL*) | Same as text, but what you type is **hidden**, and the value is never displayed afterwards (only `set` / `not set`). |
+| **Choice** (*Colour theme*) | `Space`, `Enter` or `+` picks the next one, `-` the previous one. |
 | Any (except secrets) | `r` restores the default. For secrets, press `Enter` and type `-` to remove. |
 
 A message such as `saved CPU_MAX_PCT` confirms the change. A bad value is refused with the reason shown, and nothing is written.
@@ -42,8 +43,24 @@ A message such as `saved CPU_MAX_PCT` confirms the change. A bad value is refuse
 | Email | Send email | `EMAIL_ENABLED` | toggle | off (0) |
 | | Email address | `EMAIL_TO` | text | empty |
 | Watchdog | Heartbeat URL | `HEARTBEAT_URL` | secret | empty |
+| Look | Colour theme | `DASH_THEME` | choice | snitchd |
 
 The line at the bottom of the screen explains the selected setting in one sentence. Full details, accepted values and examples for each key are in the [Configuration](/configuration/overview) section.
+
+## Dashboard themes
+
+`DASH_THEME` sets the colours of the terminal dashboard. Press **T** on any screen to try the next theme, or pick one here; the choice is saved.
+
+| Theme | Look |
+| --- | --- |
+| `snitchd` (default) | Deep violet with a cyan accent |
+| `dracula` | The Dracula palette |
+| `nord` | Cool blue-grey |
+| `gruvbox` | Warm retro browns |
+| `catppuccin` | Catppuccin Mocha |
+| `tokyonight` | Tokyo Night |
+
+Terminals that support 24-bit colour (`COLORTERM=truecolor`) show the exact colours; others get the nearest of 256. `NO_COLOR=1` or `SNITCHD_DASH_COLOR=0` still turns colour off. An unknown name in the config file falls back to `snitchd`.
 
 ## How changes are saved
 

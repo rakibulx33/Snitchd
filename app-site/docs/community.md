@@ -41,6 +41,6 @@ Please **do not** post exploit details in a public issue. Follow [SECURITY.md](h
 ## Links
 
 - [Source code](https://github.com/rakibulx33/Snitchd)
-- [Changelog](/changelog)
+- [Changelog](/changelog) and [GitHub releases](https://github.com/rakibulx33/Snitchd/releases)
 - [Roadmap and status](/roadmap)
 - [License (MIT)](https://github.com/rakibulx33/Snitchd/blob/main/LICENSE)

@@ -254,6 +254,7 @@ export default defineConfig({
         text: appVersion ? `v${appVersion}` : 'Project',
         items: [
           { text: 'Changelog', link: '/changelog' },
+          { text: 'GitHub releases', link: `${repo}/releases` },
           { text: 'Roadmap and status', link: '/roadmap' },
           { text: 'Community', link: '/community' },
           { text: 'About', link: '/about' },
