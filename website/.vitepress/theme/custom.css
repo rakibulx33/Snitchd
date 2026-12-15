@@ -181,3 +181,14 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Nav logo: the dashboard's block-letter logo, drawn as an SVG (scripts/make-logo.mjs). */
+.VPNavBarTitle .logo {
+  height: 30px;
+  width: auto;
+}
+@media (max-width: 480px) {
+  .VPNavBarTitle .logo {
+    height: 24px;
+  }
+}

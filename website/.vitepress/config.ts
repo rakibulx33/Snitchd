@@ -187,8 +187,8 @@ export default defineConfig({
   },
 
   themeConfig: {
-    logo: { src: '/logo.svg', alt: 'SnitchD logo' },
-    siteTitle: 'SnitchD',
+    logo: { src: '/logo-terminal.svg', alt: 'SnitchD' },
+    siteTitle: false,
 
     nav: [
       { text: 'Home', link: '/', activeMatch: '^/$' },
