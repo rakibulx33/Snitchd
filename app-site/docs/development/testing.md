@@ -72,4 +72,4 @@ runs `shellcheck -x` on `bin/snitchd`, `lib/*.sh`, `install.sh`, `uninstall.sh` 
 
 ## Testing this website
 
-From `website/`: `npm run build` must succeed (it fails on any dead internal link), then `npm run check-links` verifies links and images in the built output.
+From `app-site/`: `npm run build` must succeed (it fails on any dead internal link), then `npm run check-links` verifies links and images in the built output.

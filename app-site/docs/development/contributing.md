@@ -34,12 +34,12 @@ make lint     # needs shellcheck
 
 ## Contributing to the documentation
 
-The website sources are in `website/docs/`. Please:
+The site sources are in `app-site/docs/`. Please:
 
 - Verify every command, option and default against the code before you document it.
 - Mark sample output as illustrative unless you ran it.
 - Keep pages useful: explain terms, show commands, add expected output and troubleshooting.
-- Run `npm run build` in `website/` (it fails on dead links) and `npm run check-links`.
+- Run `npm run build` in `app-site/` (it fails on dead links) and `npm run check-links`.
 
 ## Deploying the website
 

@@ -51,10 +51,10 @@ Both must pass before a push, and CI runs the same two commands. See [Testing](/
 
 ## This website
 
-The website lives in `website/` and needs **Node.js** (version 20 or newer recommended; it was built here with Node 22) and npm.
+The site lives in `app-site/` and needs **Node.js** (version 20 or newer recommended; it was built here with Node 22) and npm.
 
 ```bash
-cd website
+cd app-site
 npm install
 npm run dev        # http://localhost:5173/Snitchd/
 ```
@@ -78,10 +78,10 @@ SITE_BASE=/ npm run build
 
 | To change | Edit |
 | --- | --- |
-| A page | `website/docs/<section>/<page>.md` |
-| Sidebar or navigation | `website/.vitepress/config.ts` |
-| Colors and typography | `website/.vitepress/theme/custom.css` |
-| Landing page | `website/.vitepress/theme/components/` |
+| A page | `app-site/docs/<section>/<page>.md` |
+| Sidebar or navigation | `app-site/.vitepress/config.ts` |
+| Colors and typography | `app-site/.vitepress/theme/custom.css` |
+| Landing page | `app-site/.vitepress/theme/components/` |
 
 ::: tip Documentation must match the code
 Any page that states a command, option or default should be re-checked against the repository. Prefer changing the code and the docs in the same pull request.

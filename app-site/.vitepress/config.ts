@@ -219,7 +219,7 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: repo, ariaLabel: 'SnitchD on GitHub' }],
 
     editLink: {
-      pattern: `${repo}/edit/main/website/docs/:path`,
+      pattern: `${repo}/edit/main/app-site/docs/:path`,
       text: 'Edit this page on GitHub',
     },
 

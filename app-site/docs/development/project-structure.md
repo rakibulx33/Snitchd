@@ -29,7 +29,7 @@ Snitchd/
 ├── docs/                    ARCHITECTURE.md, images/ and diagrams/
 ├── install.sh, uninstall.sh, Makefile
 ├── CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md
-└── website/                 this website (VitePress), separate from the program
+└── app-site/                 this site (VitePress), separate from the program
 ```
 
 ## `bin/snitchd`
@@ -61,12 +61,12 @@ Loads `lib/common.sh`, then every other module, and dispatches commands. It is a
 | `~/.config/snitchd/snitchd.conf` | Your settings. |
 | `~/.local/state/snitchd/` | CSV history and other state. |
 
-## The `website/` folder
+## The `app-site/` folder
 
-The website is self-contained and does not touch the watchdog:
+The site is self-contained and does not touch the watchdog:
 
 ```text
-website/
+app-site/
 ├── package.json
 ├── .vitepress/config.ts          site, navigation, search, SEO
 ├── .vitepress/theme/             custom theme: CSS, landing page, components

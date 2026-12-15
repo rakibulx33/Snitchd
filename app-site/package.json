@@ -1,9 +1,9 @@
 {
-  "name": "snitchd-website",
+  "name": "snitchd-site",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Official website and documentation portal for SnitchD",
+  "description": "Official app site (landing page, documentation and guides) for SnitchD",
   "scripts": {
     "sync": "node scripts/sync-assets.mjs",
     "predev": "node scripts/sync-assets.mjs",
