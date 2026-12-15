@@ -14,49 +14,19 @@ const strip = [
 ]
 
 // Every card maps to something implemented in the repository and links to its guide.
-const editorial = [
-  {
-    title: 'Memory, swap and CPU, side by side',
-    eyebrow: 'Memory · Swap · CPU',
-    text: 'Real available memory (MemAvailable, with a fallback for older kernels), swap use, two-sample CPU utilization, load averages and context-switch rate, plus the top memory and CPU consumers. Alerts fire when memory is low, swap is under pressure, or the CPU stays above your limit for two samples in a row.',
-    img: 'live',
-    alt: 'Live dashboard screen with memory, swap and CPU meters and top consumers.',
-    links: [
-      ['Memory monitoring', '/user-guide/memory-monitoring'],
-      ['CPU monitoring', '/user-guide/cpu-monitoring'],
-    ],
-  },
-  {
-    title: 'Every process, grouped by state',
-    eyebrow: 'Process explorer · Zombies · Orphans',
-    text: 'Processes are listed safely, even when a name contains spaces or a closing parenthesis. Zombies, paused and disk-wait processes stand out, and any process opens into its command line and process tree. A zombie that stays dead for two samples becomes an alert.',
-    img: 'processes',
-    alt: 'Processes screen with boxes for running, sleeping, idle and stopped or zombie processes.',
-    links: [
-      ['Process explorer', '/user-guide/process-explorer'],
-      ['Zombie processes', '/user-guide/zombie-processes'],
-    ],
-    flip: true,
-  },
-  {
-    title: 'Pause instead of kill',
-    eyebrow: 'Process control',
-    text: 'snitchd pause stops a process from using the CPU while it keeps its memory, and snitchd resume lets it continue. Kill sends SIGTERM first and asks before any SIGKILL. Nothing is ever paused or killed automatically.',
-    img: 'details',
-    alt: 'Process details screen with command line and process tree and Kill and Pause keys.',
-    links: [['Process control', '/user-guide/process-control']],
-  },
-]
-
-const cards = [
-  { t: 'Telegram notifications', d: 'Alerts to your private chat, with Pause, Kill and Keep buttons for leftover and zombie alerts.', l: '/notifications/telegram-bot-setup' },
-  { t: 'Email notifications', d: 'Optional alerts by email through msmtp, with the first line of the message as the subject.', l: '/notifications/email-setup' },
-  { t: 'Historical CSV records', d: 'Memory, CPU, process counts and every event are appended to plain CSV files you can open anywhere.', l: '/user-guide/history' },
-  { t: 'Daily reports', d: 'A short summary after the hour you choose: averages, peaks, zombies seen and alerts sent.', l: '/user-guide/daily-reports' },
-  { t: 'Terminal dashboard', d: 'Five screens plus Report and Help, with keyboard and mouse. Every setting can be changed in place.', l: '/user-guide/dashboard-overview' },
-  { t: 'Self-health monitoring', d: 'snitchd health, a dashboard warning and a Telegram warning when samples stop.', l: '/cli-reference/sampling' },
-  { t: 'Optional heartbeat', d: 'Ping an outside service such as a healthchecks URL after each sample, so it warns you if this machine goes quiet.', l: '/configuration/heartbeat' },
-  { t: 'Disk and leftover alerts', d: 'Warns when a local disk is almost full, or when a program left behind by a closed terminal still uses CPU or memory.', l: '/notifications/alert-types' },
+const features = [
+  { g: 'Monitor', t: 'Memory, swap and CPU', d: 'Real available memory, swap use, two-sample CPU utilization, load averages and the top consumers. Alerts fire when a limit is crossed.', l: '/user-guide/memory-monitoring' },
+  { g: 'Monitor', t: 'Disk and leftover alerts', d: 'Warns when a local disk is almost full, or when a program left behind by a closed terminal still uses CPU or memory.', l: '/notifications/alert-types' },
+  { g: 'Monitor', t: 'Self-health monitoring', d: 'snitchd health, a dashboard warning and a Telegram warning when samples stop.', l: '/cli-reference/sampling' },
+  { g: 'Explore', t: 'Terminal dashboard', d: 'Five screens plus Report and Help, with keyboard and mouse. Every setting can be changed in place.', l: '/user-guide/dashboard-overview' },
+  { g: 'Explore', t: 'Process explorer', d: 'Processes grouped by state, listed safely even when a name contains spaces. Zombies and orphans stand out.', l: '/user-guide/process-explorer' },
+  { g: 'Explore', t: 'Process tree and details', d: 'Open any process to see its command line and where it sits in the process tree.', l: '/user-guide/process-tree' },
+  { g: 'Alert', t: 'Telegram notifications', d: 'Alerts to your private chat, with Pause, Kill and Keep buttons for leftover and zombie alerts.', l: '/notifications/telegram-bot-setup' },
+  { g: 'Alert', t: 'Email notifications', d: 'Optional alerts by email through msmtp, with the first line of the message as the subject.', l: '/notifications/email-setup' },
+  { g: 'Alert', t: 'Optional heartbeat', d: 'Ping an outside service such as a healthchecks URL after each sample, so it warns you if this machine goes quiet.', l: '/configuration/heartbeat' },
+  { g: 'Control', t: 'Pause instead of kill', d: 'snitchd pause stops a process using the CPU but keeps its memory. Nothing is ever paused or killed automatically.', l: '/user-guide/process-control' },
+  { g: 'Records', t: 'Historical CSV records', d: 'Memory, CPU, process counts and every event are appended to plain CSV files you can open anywhere.', l: '/user-guide/history' },
+  { g: 'Records', t: 'Daily reports', d: 'A short summary after the hour you choose: averages, peaks, zombies seen and alerts sent.', l: '/user-guide/daily-reports' },
 ]
 
 const security = [
@@ -109,28 +79,17 @@ const security = [
         <p class="eyebrow">Features</p>
         <h2 id="features-title">Everything a small watchdog should do.</h2>
 
-        <article v-for="e in editorial" :key="e.title" class="row" :class="{ flip: e.flip }">
-          <div class="row-copy">
-            <p class="tag">{{ e.eyebrow }}</p>
-            <h3>{{ e.title }}</h3>
-            <p>{{ e.text }}</p>
-            <p class="row-links">
-              <a v-for="l in e.links" :key="l[1]" :href="withBase(l[1])">{{ l[0] }} →</a>
-            </p>
-          </div>
-          <img :src="withBase(`/images/${e.img}.png`)" :alt="e.alt" width="1719" height="1068" loading="lazy" decoding="async" />
-        </article>
-
+        <p class="sub">Twelve things SnitchD does, grouped by what they are for. Each card opens its guide.</p>
         <ul class="cards">
-          <li v-for="c in cards" :key="c.t">
+          <li v-for="c in features" :key="c.t">
             <a :href="withBase(c.l)">
+              <span class="tag">{{ c.g }}</span>
               <h3>{{ c.t }}</h3>
               <p>{{ c.d }}</p>
               <span class="go">Read the guide →</span>
             </a>
           </li>
         </ul>
-        <p class="demo-note">Screenshots show invented demo data.</p>
       </div>
     </section>
 
@@ -297,69 +256,23 @@ code {
 }
 
 /* features */
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 40px;
-  align-items: center;
-  margin-top: 56px;
-}
-.row.flip {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-}
-.row.flip .row-copy {
-  order: 2;
-}
-.row img {
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--snitchd-border);
-  border-radius: 12px;
-  background: #0c0f18;
-  box-shadow: 0 30px 70px -40px rgba(139, 53, 255, 0.45);
-}
-.tag {
-  margin: 0 0 8px;
-  font-family: var(--vp-font-family-mono);
-  font-size: 12px;
-  color: var(--vp-c-brand-1);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.row-copy h3 {
-  font-size: 24px;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-}
-.row-copy p {
-  color: var(--vp-c-text-2);
-  line-height: 1.75;
-}
-.row-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-}
-.row-links a,
 .more a {
   font-weight: 600;
   text-decoration: none;
 }
-@media (max-width: 860px) {
-  .row,
-  .row.flip {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .row.flip .row-copy {
-    order: 0;
-  }
+.tag {
+  margin: 0 0 10px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 11.5px;
+  color: var(--vp-c-brand-1);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin: 64px 0 0;
+  margin: 32px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -370,7 +283,7 @@ code {
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
   background: var(--vp-c-bg-elv);
@@ -383,11 +296,12 @@ code {
   transform: translateY(-2px);
 }
 .cards h3 {
-  font-size: 15.5px;
+  margin: 0;
+  font-size: 17px;
 }
 .cards p {
   margin: 8px 0 14px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--vp-c-text-2);
 }
@@ -435,7 +349,7 @@ code {
   list-style: none;
 }
 .sec-grid li {
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 12px;
   background: var(--vp-c-bg-elv);
