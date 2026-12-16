@@ -43,7 +43,7 @@ snitchd top --mem 5
 snitchd dashboard
 ```
 
-On the Live screen, the **Memory & swap** card shows meters, and **Top memory consumers** lists the same processes with `[KILL]` and `[PAUSE]` buttons. Press `Enter` on one to see its command line. Press `q` to quit.
+On the Live screen, the **Memory and swap** card shows meters, and **Top memory consumers** lists the same processes with `[KILL]` and `[PAUSE]` buttons. Press `Enter` on one to see its command line. Press `q` to quit.
 
 ### 4. Look back in time
 

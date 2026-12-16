@@ -25,7 +25,7 @@ Press **q** on the Live screen. On any other screen, **q** or **Esc** goes back 
 | Smaller than **60 x 16** | `window too small: make it at least 60x16 (q quits)` |
 | **60 x 16** or larger | One table at a time, with compact meters. |
 | **112 x 24** or larger | Live shows memory and CPU tables side by side; Processes can show state boxes. |
-| Height of **36** rows or more | Live also shows the large SNITCHD logo. |
+| Height of **30** rows or more | Live also shows the SnitchD logo: a smaller one from 30 rows, full size from 36. |
 
 Resize the window while the dashboard is open and it redraws.
 

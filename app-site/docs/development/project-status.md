@@ -12,6 +12,12 @@ description: The current SnitchD version, what changed across releases, and wher
 
 From the repository's `CHANGELOG.md`:
 
+### Unreleased
+
+- The dashboard logo is redrawn from the official mark and fits the terminal: full size from 36 rows, smaller from 30, one line below that. The overview cards have tidier labels.
+- This website has a new landing page, with a light and a dark look.
+- New screenshots of every main screen, taken from the current dashboard with invented demo data.
+
 ### 2.2.0
 
 A new look for the terminal dashboard: the watchdog logo, six colour themes (`DASH_THEME`, the `T` key), 24-bit colour with a 256-colour fallback, and calmer action buttons. See the [changelog](/changelog).

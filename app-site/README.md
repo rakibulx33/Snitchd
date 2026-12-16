@@ -31,15 +31,15 @@ the repository files are the source of truth. The version shown on the site is r
 | --- | --- |
 | `docs/` | All pages (Markdown). `docs/index.md` is the landing page. |
 | `.vitepress/config.ts` | Navigation, sidebar, SEO, structured data |
-| `.vitepress/theme/components/` | Landing sections, interactive demo, FAQ, install tabs |
+| `.vitepress/theme/components/` | Landing page (`Landing.vue`, `HeroSection.vue`), terminal demo, dashboard showcase, FAQ, copy buttons |
 | `.vitepress/theme/directives.ts` | `v-reveal` (scroll reveal) and `v-spot` (pointer light) |
-| `.vitepress/theme/custom.css` | Design tokens, dark and light themes, motion |
+| `.vitepress/theme/custom.css` | Design tokens, light and dark themes (the site follows the system setting), motion |
 
 ## Motion and accessibility
 
 Motion is CSS plus small timers, with no animation library, and each piece explains something: the hero tells the
-`leftover` rule as a five-step story, the steps under "One small check" light up in sampling order, and the logo's
-ear shows the mood. The hero has a pause button and stops off screen. Nothing moves by itself under
+`leftover` rule as a five-step story under a night sky, and the logo's ear shows the mood in "Quiet when all is
+well". The hero has a pause button and stops off screen. Nothing moves by itself under
 `prefers-reduced-motion`. The interactive demo is keyboard operable and uses only invented data.
 
 ## Brand

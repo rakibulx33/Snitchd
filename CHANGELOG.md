@@ -6,6 +6,8 @@
 - The logo fits the terminal: full size at 36 rows or more, a smaller one from 30 rows, and one line on short or narrow screens, on other screens and on plain-ASCII terminals.
 - The logo takes the theme's colours; the LIVE badge no longer shifts the header while it pulses.
 - Tidier overview cards: aligned labels, plain names ("CPU use", "Available", "Cache"), shorter uptime.
+- New landing page for the website: a night-sky hero with a live alert, how it works in four steps, a terminal demo, the dashboard screens, safety notes, an FAQ and three ways to install. Light and dark looks follow your system.
+- New screenshots of every main dashboard screen, taken from the current dashboard with invented demo data.
 
 ## 2.2.0
 

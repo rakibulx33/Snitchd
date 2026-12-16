@@ -40,7 +40,7 @@ snitchd top --cpu 5
 snitchd dashboard
 ```
 
-The **CPU & process states** card and **Top CPU consumers** table update every 2 seconds. Press `p` to freeze the screen while you read.
+The **CPU and processes** card and **Top CPU consumers** table update every 2 seconds. Press `p` to freeze the screen while you read.
 
 ### 4. Create some load (optional, safe)
 

@@ -9,7 +9,7 @@ description: The layout of the dashboard, every screen, every keyboard shortcut,
 From top to bottom the dashboard shows:
 
 1. **Title bar** with the version, host name, clock and the `LIVE` / `FROZEN` badge.
-2. **Banner** with host, kernel and uptime (and the logo on tall terminals).
+2. **Banner** with host, kernel and uptime. On Live, a tall terminal shows the watchdog logo and SNITCHD in a rounded panel instead; other screens keep one line.
 3. **Status box**: `[✓] STATUS` when all is well, `[!] ALERT` when something is over a limit, or `[!] OFF` when sampling is off.
 4. **Tabs**: F1 Live, F2 History, F3 Processes, F4 Settings, F5 Control, F6 Freeze, F7 Refresh.
 5. **Body**: the current screen.

@@ -6,7 +6,7 @@ description: "The Live screen explained: every card, meter and table, and how it
 
 The **Live** screen (`F1`) is the default view. It answers: *how is the machine doing right now, and who is using the resources?*
 
-<ShotFigure name="live" alt="Live screen with system overview, memory and swap, CPU and process states cards and two process tables." caption="Live screen on a wide terminal" />
+<ShotFigure name="live" alt="Live screen with the SnitchD logo, the system overview, memory and swap, and CPU and processes cards and two process tables." caption="Live screen on a wide terminal" />
 
 ## Wide terminals (112 x 24 and larger)
 
@@ -14,9 +14,9 @@ The **Live** screen (`F1`) is the default view. It answers: *how is the machine 
 
 | Card | Shows |
 | --- | --- |
-| **System overview** | Hostname, uptime, kernel, load average (1, 5 and 15 minutes) with a small trend chart, and runnable / total threads. |
-| **Memory & swap** | RAM and swap percent with bars and sizes, available RAM, buffer/cache and total swap. |
-| **CPU & process states** | CPU utilization with a bar, core count, and process counts: disk wait, total, running, sleeping, idle, stopped, zombie. Also a temperature if a sensor is found, otherwise `n/a`. |
+| **System overview** | Host, uptime, kernel, load average (1, 5 and 15 minutes) with a small trend chart, and runnable / total threads. |
+| **Memory and swap** | RAM and swap percent with bars and sizes, available RAM, cache and total swap. |
+| **CPU and processes** | CPU use with a bar, core count, and process counts: disk wait, total, running, sleeping, idle, stopped, zombie. Also a temperature if a sensor is found, otherwise `n/a`. |
 
 ### Tables
 

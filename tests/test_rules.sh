@@ -564,7 +564,7 @@ assert_eq "trim: sample trims the logs" "3" "$(awk 'END { print NR }' "$STATE_DI
 
 out=$(run_snitchd --version 2>&1); rc=$?
 assert_eq "version: exit code" "0" "$rc"
-assert_eq "version: matches the changelog" "snitchd $(sed -n 's/^## \([0-9.]*\).*/\1/p' "$ROOT/CHANGELOG.md" | head -n 1)" "$out"
+assert_eq "version: matches the changelog" "snitchd $(sed -n 's/^## \([0-9][0-9.]*\).*/\1/p' "$ROOT/CHANGELOG.md" | head -n 1)" "$out"
 
 printf 'rules tests: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

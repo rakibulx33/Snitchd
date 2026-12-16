@@ -240,7 +240,7 @@ A CSV file or `cron.log` that grows 10% past 100000 lines is trimmed back to its
 | No alerts arrive | `snitchd test-alert`. Check the token and chat id in the config, and that you sent your bot a message first. |
 | The bot does not answer | `systemctl --user status snitchd-bot` and `journalctl --user -u snitchd-bot`. It only answers your own private chat. |
 | `snitchd` refuses to start | The config is readable by others: `chmod 600 ~/.config/snitchd/snitchd.conf`. |
-| "window too small" | The dashboard needs 60x16. Side-by-side cards need 112x24, the big logo 36 rows. |
+| "window too small" | The dashboard needs 60x16. Side-by-side cards need 112x24, the logo 30 rows (full size at 36). |
 | Colours or symbols look wrong | Use a UTF-8 locale for the symbols; set `NO_COLOR=1` for plain text. |
 
 ## Security

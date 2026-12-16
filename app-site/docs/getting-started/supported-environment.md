@@ -31,7 +31,7 @@ Both are covered in [Installation Overview](/installation/overview) and [Schedul
 
 ## Terminals
 
-The dashboard needs a terminal of at least **60 columns by 16 rows**. Side-by-side tables need **112 by 24**, and the large logo needs a height of 36 rows. For plain output set `NO_COLOR=1`; use a UTF-8 locale for the box and bar symbols. When the output is not a terminal (for example piped to a file), `snitchd dashboard` prints one plain picture and exits.
+The dashboard needs a terminal of at least **60 columns by 16 rows**. Side-by-side tables need **112 by 24**, and the logo needs a height of 30 rows (full size at 36). For plain output set `NO_COLOR=1`; use a UTF-8 locale for the box and bar symbols. When the output is not a terminal (for example piped to a file), `snitchd dashboard` prints one plain picture and exits.
 
 ## Time and locale
 

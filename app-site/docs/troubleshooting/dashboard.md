@@ -9,7 +9,7 @@ description: "Fix dashboard problems: window too small, garbled symbols, functio
 **Symptoms:** `window too small: make it at least 60x16 (q quits)`.
 **Cause:** The terminal is smaller than 60 columns by 16 rows.
 **Diagnose:** `stty size` prints rows then columns.
-**Solution:** Enlarge or maximize the window. Side-by-side tables need 112 x 24; the big logo needs height 36.
+**Solution:** Enlarge or maximize the window. Side-by-side tables need 112 x 24; the logo needs height 30 (full size at 36).
 
 ## Live shows one table, not two
 
