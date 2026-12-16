@@ -41,8 +41,13 @@ check "draw: fits the height" yes "$([ "$(printf '%s' "$frame" | wc -l)" -lt 24 
 has "draw: small window says so" "$(draw 10 40)" "too small"
 
 wide_frame=$(draw 36 126)
-has "wide: watchdog logo" "$wide_frame" "██>█"
-has "wide: wordmark" "$wide_frame" "█▀▀ █▄ █ █ ▀█▀ █▀▀ █ █ █▀▄"
+has "wide: watchdog logo, the prompt is its eye" "$wide_frame" "██▄ ▀███████▄▄"
+has "wide: wordmark" "$wide_frame" "▀█▄▄  ██▀▄██ ██   ██   ██    ██▄▄██ ██ ██"
+has "wide: tagline under the name" "$wide_frame" "Automated process watchdog for Linux"
+has "wide: the logo panel is closed at the bottom" "$(printf '%s' "$wide_frame" | sed -n 10p)" "${D_BL}${D_HR}"
+has "wide: the logo panel has walls" "$(printf '%s' "$wide_frame" | sed -n 5p)" "${D_VL}"
+logo_line=$(printf '%s' "$wide_frame" | grep -aF "▀█▄▄  ██▀▄██"); logo_line=${logo_line%%▀█▄▄*}
+check "wide: the logo is in the middle" yes "$([ "${#logo_line}" -gt 30 ] && echo yes || echo no)"
 has "wide: system overview card" "$wide_frame" "System overview"
 has "wide: memory & swap card" "$wide_frame" "Memory and swap"
 has "wide: cpu & process states card" "$wide_frame" "CPU and processes"
@@ -290,9 +295,20 @@ for size in "30 112" "40 130"; do f=$(draw $size)
   has "$size: whole sleep count" "$f" "Sleep: 298"
   has "$size: whole idle count" "$f" "Idle: 106"
   has "$size: whole badge" "$f" "[KILL][PAUSE]"
-  has "$size: cpu bar closed" "$(printf '%s' "$f" | grep -a "CPU Utilisation")" "] "
+  has "$size: cpu bar closed" "$(printf '%s' "$f" | grep -a "CPU use")" "] "
 done
-hasnt "30 rows: no big logo" "$(draw 30 126)" "█▀▀ █▄ █"
+hasnt "30 rows: no big logo" "$(draw 30 126)" "▀█▄▄  ██▀▄██"
+has "30 rows: the small logo" "$(draw 30 126)" "▀▄▄  █▀▄█  █"
+hasnt "24 rows: no logo panel" "$(draw 24 126)" "▀▄▄  █▀▄█  █"
+has "24 rows: host and kernel on one line" "$(draw 24 126)" "Linux $D_KERNEL"
+hasnt "24 rows: the top line has no open corner" "$(draw 24 126 | head -1)" "$D_TL"
+hasnt "other screens: no logo" "$(D_VIEW=settings; draw 40 126)" "▀█▄▄  ██▀▄██"
+hasnt "plain ASCII terminal: no block logo" "$(D_UTF=0; draw 40 126)" "▀█▄▄"
+for size in "36 74" "30 60"; do
+  check "logo fits $size" yes "$([ "$(widest "$(draw $size)")" -le "${size#* }" ] && echo yes || echo no)"
+done
+live_at() { local D_ANIM_TICK=$1 l; l=$(draw 24 100 | head -1); l=${l%%LIVE*}; echo "${#l}"; }
+check "header: the LIVE badge does not move while it pulses" "$(live_at 0)" "$(live_at 2)"
 
 # filter and search stay visible, even with no match
 D_H=36 D_W=126 D_SEARCH=zzzznomatch; dash_view
@@ -383,6 +399,8 @@ check "themes: an unknown name in the file falls back" "$(theme_as snitchd truec
 check "themes: NO_COLOR stays plain" "" "$(theme_as nord truecolor; NO_COLOR=1; dash_theme; printf '%s' "$C_0$C_T$C_SEL$C_TAB")"
 check "themes: a bad name never stops sampling" 0 "$(printf 'DASH_THEME=bogus\n' > "$T/badconf"; chmod 600 "$T/badconf"; (CONFIG_FILE="$T/badconf"; load_config) >/dev/null 2>&1; echo $?)"
 has "themes: the screen starts in the theme's own colours" "$(theme_as nord truecolor; draw 24 80)" $'48;2;46;52;64m'
+has "themes: the logo's eye is the theme's accent" "$(theme_as nord truecolor; draw 40 126)" $'48;2;136;192;208m'
+has "themes: the logo is the theme's brand colour" "$(theme_as nord truecolor; draw 40 126)" $'38;2;180;142;173m'
 row=$(theme_as nord truecolor; D_VIEW=processes D_PROC_MODE=table D_SEL=0; dash_collect; D_SEL=0; draw 30 100 | grep -aF '[KILL]')
 check "themes: only the selected row has a loud kill button" 1 "$(grep -acF "$(theme_as nord truecolor; printf '%s' "$C_KILL")[KILL]" <<< "$row")"
 D_VIEW=main; dash_save DASH_THEME snitchd

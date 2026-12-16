@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Dashboard logo redrawn from the official mark, in square pixels: the watchdog with the `>` prompt as its eye, beside a bold SNITCHD, the tagline and host, kernel and uptime, all centred in a rounded panel.
+- The logo fits the terminal: full size at 36 rows or more, a smaller one from 30 rows, and one line on short or narrow screens, on other screens and on plain-ASCII terminals.
+- The logo takes the theme's colours; the LIVE badge no longer shifts the header while it pulses.
+- Tidier overview cards: aligned labels, plain names ("CPU use", "Available", "Cache"), shorter uptime.
+
 ## 2.2.0
 
 - New dashboard look: the SnitchD watchdog logo and a smaller wordmark replace the block letters.
