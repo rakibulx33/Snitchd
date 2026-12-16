@@ -56,7 +56,7 @@ The site lives in `app-site/` and needs **Node.js** (version 20 or newer recomme
 ```bash
 cd app-site
 npm install
-npm run dev        # http://localhost:5173/Snitchd/
+npm run dev        # http://localhost:5173/
 ```
 
 The `dev` and `build` scripts first run `scripts/sync-assets.mjs`, which copies the real screenshots and diagrams from the repository's `docs/images/` and `docs/diagrams/` into the website. The originals are never modified.
@@ -68,10 +68,10 @@ The `dev` and `build` scripts first run `scripts/sync-assets.mjs`, which copies 
 | `npm run preview` | Serves the production build locally. |
 | `npm run check-links` | Checks internal links and image references in the built site. |
 
-The site uses the base path `/Snitchd/` because GitHub Pages serves project sites from `/<repository>/`. To build for a custom domain at the root, set `SITE_BASE=/`:
+The site is served at the root of its custom domain, `https://snitchd.gikpik.tech`, so the base path is `/`. The domain is kept in `docs/public/CNAME`. To build for a project path such as `/Snitchd/`, set `SITE_BASE`:
 
 ```bash
-SITE_BASE=/ npm run build
+SITE_BASE=/Snitchd/ npm run build
 ```
 
 ### Where to edit

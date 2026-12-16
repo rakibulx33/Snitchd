@@ -1,7 +1,7 @@
 name: deploy-docs
 
 # Builds the website in /app-site and publishes it to GitHub Pages:
-#   https://rakibulx33.github.io/Snitchd/
+#   https://snitchd.gikpik.tech/ (custom domain, set by app-site/docs/public/CNAME)
 #
 # One-time setup in the repository: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 
@@ -47,7 +47,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # prebuild copies the real screenshots and diagrams from ../docs; the base path is /Snitchd/
+      # prebuild copies the real screenshots and diagrams from ../docs; the site is served at the root (base /)
       - name: Build the site
         run: npm run build
 

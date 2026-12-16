@@ -13,7 +13,7 @@ dashboard to look around and act. It reads the kernel directly from `/proc`, wit
 
 *The screenshots use invented demo data.*
 
-Documentation, user guide and FAQ: <https://rakibulx33.github.io/Snitchd/>
+Documentation, user guide and FAQ: <https://snitchd.gikpik.tech>
 
 ## Quick start
 

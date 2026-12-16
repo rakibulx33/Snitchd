@@ -6,9 +6,10 @@ import { defineConfig, type DefaultTheme, type HeadConfig } from 'vitepress'
 const appVersion =
   readFileSync(fileURLToPath(new URL('../../bin/snitchd', import.meta.url)), 'utf8').match(/^VERSION="([^"]+)"/m)?.[1] ?? ''
 
-// GitHub Pages serves a project site from /<repository>/. Override with SITE_BASE=/ for a custom domain.
-const base = process.env.SITE_BASE ?? '/Snitchd/'
-const origin = 'https://rakibulx33.github.io'
+// The site is served from the root of its own domain (GitHub Pages custom domain, see docs/public/CNAME).
+// Override with SITE_BASE=/Snitchd/ to build for the project path at rakibulx33.github.io/Snitchd/.
+const base = process.env.SITE_BASE ?? '/'
+const origin = 'https://snitchd.gikpik.tech'
 const siteUrl = `${origin}${base}`
 const repo = 'https://github.com/rakibulx33/Snitchd'
 

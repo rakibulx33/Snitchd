@@ -47,7 +47,7 @@ The site is published with **GitHub Pages** by a workflow, `.github/workflows/de
 
 - It runs on every push to `main` (there is no path filter), and can also be started by hand from the **Actions** tab (**Run workflow**).
 - It installs dependencies with `npm ci`, builds the site, runs the link checker and uploads the build as a Pages artifact, then a second job deploys it.
-- The base path is `/Snitchd/`, so the public URL is `https://rakibulx33.github.io/Snitchd/`.
+- The site is served at the root of its custom domain (base `/`), so the public URL is `https://snitchd.gikpik.tech/`. The domain is set by `docs/public/CNAME`.
 
 ### One-time repository setting
 

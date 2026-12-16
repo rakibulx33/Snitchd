@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const dist = resolve(here, '../.vitepress/dist')
-const base = (process.env.SITE_BASE ?? '/Snitchd/').replace(/\/?$/, '/')
+const base = (process.env.SITE_BASE ?? '/').replace(/\/?$/, '/')
 
 if (!existsSync(dist)) {
   console.error('check-links: no build found. Run `npm run build` first.')

@@ -1,7 +1,7 @@
 # SnitchD app site
 
 The landing page, documentation, user guide, download page, FAQ and changelog for SnitchD.
-Built with [VitePress](https://vitepress.dev) (Vue 3). Live at <https://rakibulx33.github.io/Snitchd/>.
+Built with [VitePress](https://vitepress.dev) (Vue 3). Live at <https://snitchd.gikpik.tech>.
 
 ## Develop
 
@@ -10,7 +10,7 @@ Needs Node.js 20+ (built with 22).
 ```bash
 cd app-site
 npm ci
-npm run dev          # http://localhost:5173/Snitchd/
+npm run dev          # http://localhost:5173/
 ```
 
 ## Build and check
@@ -52,4 +52,4 @@ uses JetBrains Mono. All are self-hosted.
 ## Deploy
 
 `.github/workflows/deploy-docs.yml` builds on every pull request and publishes to GitHub Pages from `main`.
-For a custom domain build with `SITE_BASE=/ npm run build` (the default base is `/Snitchd/`).
+The site is served at the root of the custom domain `snitchd.gikpik.tech`, set by `docs/public/CNAME`. To build for a project path instead, use `SITE_BASE=/Snitchd/ npm run build` (the default base is `/`).

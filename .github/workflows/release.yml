@@ -50,7 +50,7 @@ jobs:
             echo "---"
             echo "**Install:** \`git clone https://github.com/${{ github.repository }}.git && cd Snitchd && ./install.sh\`"
             echo "**Update:** \`git pull && ./install.sh\`. Your config is kept."
-            echo "**Docs:** https://rakibulx33.github.io/Snitchd/"
+            echo "**Docs:** https://snitchd.gikpik.tech/"
           } >> notes.md
 
       - name: Create the release

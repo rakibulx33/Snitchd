@@ -1,6 +1,6 @@
 # Security policy
 
-SnitchD runs as your own user, never needs `sudo`, and never kills or pauses a process on its own. The security model and its known limits are described at <https://rakibulx33.github.io/Snitchd/security/overview>.
+SnitchD runs as your own user, never needs `sudo`, and never kills or pauses a process on its own. The security model and its known limits are described at <https://snitchd.gikpik.tech/security/overview>.
 
 ## Supported versions
 
