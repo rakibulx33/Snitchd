@@ -1,4 +1,5 @@
-/* SnitchD design system: dark developer-tool look, electric purple accent, cyan details. */
+/* SnitchD design system: a cool lavender-white page framed by thin rails, a night-sky hero,
+   electric purple for the brand, amber only for alerts, green for calm. Dark mode mirrors it. */
 
 :root {
   --snitchd-bg: #08080c;
@@ -48,6 +49,17 @@
   --vp-sidebar-bg-color: var(--snitchd-secondary);
   --vp-nav-bg-color: rgba(8, 8, 12, 0.82);
   --vp-c-default-soft: rgba(255, 255, 255, 0.05);
+
+  --snitchd-surface: #12101d;
+  --snitchd-wash: rgba(139, 53, 255, 0.09);
+  --snitchd-line: #26213a;
+  --snitchd-line-strong: #3a3352;
+  --snitchd-ink: #f2eeff;
+  --snitchd-ink-2: #cfc8e6;
+  --snitchd-ink-3: #4a4266;
+  --snitchd-on-ink: #120d29;
+  --snitchd-calm: #3ddc84;
+  --snitchd-alarm: #ffb84d;
 }
 
 /* ---- light (toggle) ---- */
@@ -74,6 +86,19 @@
   --snitchd-muted: #55536a;
   --snitchd-text: #17151f;
   --snitchd-secondary: #f6f4fb;
+
+  --vp-c-bg: #f7f6fb;
+  --vp-nav-bg-color: rgba(247, 246, 251, 0.86);
+  --snitchd-surface: #ffffff;
+  --snitchd-wash: rgba(139, 53, 255, 0.06);
+  --snitchd-line: #e4e0ef;
+  --snitchd-line-strong: #cfc8e2;
+  --snitchd-ink: #17132e;
+  --snitchd-ink-2: #3b3654;
+  --snitchd-ink-3: #b9b2cf;
+  --snitchd-on-ink: #ffffff;
+  --snitchd-calm: #17803f;
+  --snitchd-alarm: #c66f17;
 }
 
 /* Buttons used by VitePress itself */
@@ -202,8 +227,12 @@ body {
 .landing-page .VPPage {
   padding-top: 0;
 }
+/* The landing page draws its own footer. */
 .landing-page .VPFooter {
-  border-top: 1px solid var(--vp-c-divider);
+  display: none;
+}
+.landing-page .VPNavBar:not(.home.top) .divider-line {
+  background: transparent;
 }
 
 /* Reduced motion: no ambient animation. */
