@@ -161,7 +161,7 @@ export default defineConfig({
   base,
   srcDir: 'docs',
   cleanUrls: true,
-  appearance: 'dark',
+  appearance: true,
   lastUpdated: false,
   // Pages that mention "localhost" style example URLs must not break the build.
   ignoreDeadLinks: false,
