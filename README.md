@@ -15,6 +15,10 @@ dashboard to look around and act. It reads the kernel directly from `/proc`, wit
 
 Documentation, user guide and FAQ: <https://snitchd.gikpik.tech>
 
+[![Watch SnitchD catch a memory leak, in 30 seconds](docs/media/snitchd-promo-poster.jpg)](https://snitchd.gikpik.tech/media/snitchd-promo.mp4)
+
+*Watch SnitchD catch a memory leak in 30 seconds. The dashboard and alert text come from a real test run with stand-in processes; the phone is a drawing.*
+
 ## Quick start
 
 ```bash

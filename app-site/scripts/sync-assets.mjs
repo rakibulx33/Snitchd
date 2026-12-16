@@ -11,6 +11,8 @@ const publicDir = resolve(here, '../docs/public')
 const jobs = [
   { from: join(repoDocs, 'images'), to: join(publicDir, 'images'), ext: '.png' },
   { from: join(repoDocs, 'diagrams'), to: join(publicDir, 'diagrams'), ext: '.svg' },
+  { from: join(repoDocs, 'media'), to: join(publicDir, 'media'), ext: '.mp4' },
+  { from: join(repoDocs, 'media'), to: join(publicDir, 'media'), ext: '.jpg' },
 ]
 
 for (const job of jobs) {

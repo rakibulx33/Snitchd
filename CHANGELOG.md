@@ -9,6 +9,7 @@
 - New landing page for the website: a night-sky hero with a live alert, how it works in four steps, a terminal demo, the dashboard screens, safety notes, an FAQ and three ways to install. Light and dark looks follow your system.
 - New screenshots of every main dashboard screen, taken from the current dashboard with invented demo data.
 - The website moved to its own address, https://snitchd.gikpik.tech, served from the root of the domain.
+- A 30-second video of SnitchD catching a memory leak is now on the website's landing page and in the README (`docs/media/`).
 
 ## 2.2.0
 

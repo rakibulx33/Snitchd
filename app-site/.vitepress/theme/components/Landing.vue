@@ -249,6 +249,26 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
         </div>
       </section>
 
+      <!-- Short video -->
+      <section id="video" class="band video" aria-labelledby="video-title">
+        <header class="head center">
+          <h2 id="video-title">See it catch a leak, in 30 seconds</h2>
+          <p>A process eats memory, the dashboard turns red and the alert reaches the phone. You decide what happens next.</p>
+        </header>
+        <div class="video-box">
+          <video
+            controls
+            playsinline
+            preload="none"
+            :poster="withBase('/media/snitchd-promo-poster.jpg')"
+            aria-label="SnitchD in 30 seconds: a memory leak, the dashboard alert and the phone notification"
+          >
+            <source :src="withBase('/media/snitchd-promo.mp4')" type="video/mp4" />
+          </video>
+        </div>
+        <p class="note center">The dashboard and alert text come from a real test run with stand-in processes. The phone is a drawing.</p>
+      </section>
+
       <!-- Interactive demo -->
       <section id="demo" class="band demo" aria-labelledby="demo-title">
         <header class="head center">
@@ -568,6 +588,9 @@ kbd { border: 1px solid var(--snitchd-line); background: var(--vp-c-bg-elv); col
 
 /* ---- demo ---- */
 .demo-box { margin-top: 44px; }
+.video-box { max-width: 960px; margin: 44px auto 0; border: 1px solid var(--snitchd-line); border-radius: 14px; overflow: hidden; background: #0b0a11; }
+.video-box video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.video .note.center { text-align: center; margin: 14px 0 0; font-size: 13px; color: var(--vp-c-text-3); }
 .more { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 18px 0 0; }
 .more.center { justify-content: center; }
 .more a { display: inline-flex; align-items: center; min-height: 44px; }
