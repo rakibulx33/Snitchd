@@ -3,7 +3,8 @@ import { ref } from 'vue'
 
 // A terminal-style command box with a working copy button (used on the landing page).
 // `lines` are shown with a "$" prompt; copying puts the plain commands on the clipboard.
-const props = defineProps<{ lines: string[]; label?: string }>()
+// `prompt` is the symbol shown before each line: "$" for a Unix shell, "PS>" for PowerShell.
+const props = withDefaults(defineProps<{ lines: string[]; label?: string; prompt?: string }>(), { prompt: '$' })
 
 const copied = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -32,7 +33,7 @@ async function copy() {
 
 <template>
   <div class="cmd">
-    <pre class="cmd-body" tabindex="0" :aria-label="label ?? 'Terminal commands'"><code><span v-for="(l, i) in lines" :key="i" class="cmd-line"><span class="cmd-prompt" aria-hidden="true">$ </span>{{ l }}
+    <pre class="cmd-body" tabindex="0" :aria-label="label ?? 'Terminal commands'"><code><span v-for="(l, i) in lines" :key="i" class="cmd-line"><span class="cmd-prompt" aria-hidden="true">{{ prompt }} </span>{{ l }}
 </span></code></pre>
     <button class="cmd-copy" type="button" :aria-label="copied ? 'Copied' : 'Copy commands'" @click="copy">
       <svg v-if="!copied" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>

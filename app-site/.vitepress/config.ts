@@ -13,7 +13,7 @@ const origin = 'https://snitchd.gikpik.tech'
 const siteUrl = `${origin}${base}`
 const repo = 'https://github.com/rakibulx33/Snitchd'
 
-const tagline = 'A lightweight Linux process and resource watchdog written in Bash.'
+const tagline = 'A lightweight process and resource watchdog for Linux and Windows.'
 
 const sidebar: DefaultTheme.SidebarItem[] = [
   {
@@ -25,7 +25,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Key Features', link: '/getting-started/key-features' },
       { text: 'How SnitchD Works', link: '/getting-started/how-it-works' },
       { text: 'Requirements', link: '/getting-started/requirements' },
-      { text: 'Supported Environment', link: '/getting-started/supported-environment' },
+      { text: 'Supported Platforms', link: '/getting-started/supported-environment' },
     ],
   },
   {
@@ -39,6 +39,18 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Verify the Installation', link: '/installation/verify-installation' },
       { text: 'First Run', link: '/installation/first-run' },
       { text: 'Uninstallation', link: '/installation/uninstallation' },
+    ],
+  },
+  {
+    text: 'Windows',
+    collapsed: true,
+    items: [
+      { text: 'SnitchD on Windows', link: '/windows/' },
+      { text: 'Installation on Windows', link: '/windows/installation' },
+      { text: 'Configuration and Alerts', link: '/windows/configuration' },
+      { text: 'Commands and Dashboard', link: '/windows/commands' },
+      { text: 'How It Works on Windows', link: '/windows/how-it-works' },
+      { text: 'Troubleshooting on Windows', link: '/windows/troubleshooting' },
     ],
   },
   {
@@ -181,7 +193,7 @@ export default defineConfig({
     ['meta', { property: 'og:image', content: `${siteUrl}og.png` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'SnitchD, the Linux watchdog that snitches on misbehaving processes.' }],
+    ['meta', { property: 'og:image:alt', content: 'SnitchD, the Linux and Windows watchdog that snitches on misbehaving processes.' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
 
@@ -208,7 +220,7 @@ export default defineConfig({
           '@type': 'SoftwareApplication',
           name: 'SnitchD',
           applicationCategory: 'DeveloperApplication',
-          operatingSystem: 'Linux',
+          operatingSystem: 'Linux, Windows',
           softwareVersion: appVersion,
           description: tagline,
           license: 'https://opensource.org/licenses/MIT',
@@ -231,9 +243,10 @@ export default defineConfig({
       { text: 'Download', link: '/download', activeMatch: '^/(download|installation)/?' },
       {
         text: 'Docs',
-        activeMatch: '^/(getting-started|configuration|notifications|cli-reference|security|troubleshooting|development)/',
+        activeMatch: '^/(getting-started|windows|configuration|notifications|cli-reference|security|troubleshooting|development)/',
         items: [
           { text: 'Getting Started', link: '/getting-started/introduction' },
+          { text: 'SnitchD on Windows', link: '/windows/' },
           { text: 'Configuration', link: '/configuration/overview' },
           { text: 'Notifications', link: '/notifications/overview' },
           { text: 'CLI Reference', link: '/cli-reference/' },
@@ -285,7 +298,7 @@ export default defineConfig({
     },
 
     footer: {
-      message: 'Released under the MIT License. SnitchD runs as your own user and never needs sudo.',
+      message: 'Released under the MIT License. SnitchD runs as your own user and never needs sudo or administrator rights.',
       copyright: 'Monitor. Detect. Stay in control.',
     },
   },

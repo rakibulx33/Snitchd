@@ -35,8 +35,10 @@ snitchd dashboard</code></pre></td>
 
 The installers keep your existing configuration when you update. The Linux installer works in your home directory; the Windows installer registers a per-user scheduled task. See the platform guides for requirements and setup details:
 
-- [Linux documentation](https://snitchd.gikpik.tech)
-- [Windows guide](windows/README.md)
+- Linux: [installation guide](https://snitchd.gikpik.tech/installation/overview) and [full documentation](https://snitchd.gikpik.tech)
+- Windows: [Windows guide on the website](https://snitchd.gikpik.tech/windows/) or [windows/README.md](windows/README.md)
+
+The Windows port is on the `main` branch and is not in a tagged release yet, so clone `main` to get it.
 
 ## Shared features
 
@@ -53,9 +55,20 @@ The two implementations use the native interfaces and scheduling tools of each o
 
 Run `snitchd dashboard` after installation. Both versions provide live status, process details, settings and control screens. Linux also supports mouse interaction; the Windows port is keyboard-driven.
 
-![SnitchD live dashboard](docs/images/live.png)
+![SnitchD live dashboard: system overview, memory and CPU meters, top memory and CPU processes](docs/images/live.png)
 
-*Dashboard screenshots use invented demo data.*
+<table>
+  <tr>
+    <td><img src="docs/images/processes.png" alt="Processes screen: running, sleeping, idle and stopped or zombie processes" width="400"><br><sub>Processes</sub></td>
+    <td><img src="docs/images/details.png" alt="Process details screen: name, state, user, parent, memory, command line and process tree" width="400"><br><sub>Process details</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/history.png" alt="History screen: alerts with time, rule, process and detail" width="400"><br><sub>History</sub></td>
+    <td><img src="docs/images/settings.png" alt="Settings screen: alert limits, timing, Telegram, email and heartbeat options" width="400"><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+*These screenshots show the Linux dashboard with invented demo data. The Windows dashboard has the same screens and keys, without mouse support.*
 
 [Watch the 30-second demo](https://snitchd.gikpik.tech/media/snitchd-promo.mp4) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 

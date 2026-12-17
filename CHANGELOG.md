@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Website: a new Windows section (overview, installation, configuration and alerts, commands and dashboard, how it works, troubleshooting), Linux and Windows install tabs on the landing and download pages, and Linux and Windows wording across the site and FAQ.
+- README: links to the Windows guide on the website and a small gallery of dashboard screenshots.
 - Windows PowerShell port: map CIM process states correctly; Windows suspended processes are no longer reported as zombies, and the zombie command now explains the platform limitation.
 - Windows PowerShell port: reject invalid values from existing config files, including percentages above 100%.
 - Windows PowerShell port: protect core services such as `svchost.exe` and `WmiPrvSE.exe` from terminate and suspend actions.

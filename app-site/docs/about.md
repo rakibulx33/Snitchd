@@ -22,7 +22,7 @@ SnitchD is an open-source process and resource watchdog. It helps you notice mem
 
 | Linux | Windows |
 | --- | --- |
-| **Implementation:** Bash. Collects kernel information directly from `/proc`.<br><br>**Scheduling:** cron or a systemd user timer.<br><br>**Process states:** reports zombies, likely orphans and leftover processes.<br><br>**Process actions:** sends signals to pause, resume or terminate after confirmation.<br><br>**Dashboard:** keyboard and mouse interaction.<br><br>**Setup:** [Linux installation guide](/installation/overview) | **Implementation:** PowerShell. Collects process and system information through Windows CIM/WMI and process APIs.<br><br>**Scheduling:** Windows Task Scheduler.<br><br>**Process states:** reports likely orphans and leftover processes. Windows does not expose Unix zombie states.<br><br>**Process actions:** requests a window close, offers force termination, and supports suspend/resume.<br><br>**Dashboard:** keyboard interaction.<br><br>**Setup:** [Windows guide on GitHub](https://github.com/rakibulx33/Snitchd/blob/main/windows/README.md) |
+| **Implementation:** Bash. Collects kernel information directly from `/proc`.<br><br>**Scheduling:** cron or a systemd user timer.<br><br>**Process states:** reports zombies, likely orphans and leftover processes.<br><br>**Process actions:** sends signals to pause, resume or terminate after confirmation.<br><br>**Dashboard:** keyboard and mouse interaction.<br><br>**Setup:** [Linux installation guide](/installation/overview) | **Implementation:** PowerShell. Collects process and system information through Windows CIM/WMI and process APIs.<br><br>**Scheduling:** Windows Task Scheduler.<br><br>**Process states:** reports likely orphans and leftover processes. Windows does not expose Unix zombie states.<br><br>**Process actions:** requests a window close, offers force termination, and supports suspend/resume.<br><br>**Dashboard:** keyboard interaction.<br><br>**Setup:** [Windows guide](/windows/) |
 
 The implementations share the project’s goals and familiar commands, but use different operating-system interfaces. Consult the guide for your platform for its full command list, configuration, security behavior and limitations.
 
@@ -38,12 +38,12 @@ The implementations share the project’s goals and familiar commands, but use d
 
 - New here? [Introduction](/getting-started/introduction) and [installation](/installation/overview).
 - Curious how the Linux implementation works? [How SnitchD Works](/getting-started/how-it-works).
-- Need Windows setup details? [Windows README](https://github.com/rakibulx33/Snitchd/blob/main/windows/README.md).
+- Need Windows setup details? [SnitchD on Windows](/windows/).
 - Want to help? [Contributing](/development/contributing) and [Reporting Bugs](/development/reporting-bugs).
 
 ## About this website
 
-This is the project website for SnitchD: a landing page, Linux documentation, a user guide, download information, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder and published with GitHub Pages. The Windows implementation has its own guide in the repository. Screenshots and architecture diagrams live in `docs/`; dashboard screenshots use invented demo data.
+This is the project website for SnitchD: a landing page, Linux and Windows documentation, a user guide, download information, an FAQ and the changelog. It is built with [VitePress](https://vitepress.dev) from the `app-site/` folder and published with GitHub Pages. The Windows pages are based on the PowerShell port in `windows/`. Screenshots and architecture diagrams live in `docs/`; dashboard screenshots use invented demo data.
 
 Something wrong or missing? Use **Edit this page on GitHub** at the bottom of any page.
 

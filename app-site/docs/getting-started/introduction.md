@@ -4,7 +4,7 @@ description: Start here. What SnitchD is, who it is for, and how this documentat
 
 # Introduction
 
-<p class="page-lead">SnitchD is a lightweight Linux process and resource watchdog written in Bash. It samples your machine every few minutes, warns you when memory, CPU, disk or processes go wrong, and gives you a terminal dashboard to look around and act.</p>
+<p class="page-lead">SnitchD is a lightweight process and resource watchdog for Linux and Windows. The Linux version is written in Bash and the Windows version in PowerShell. It samples your machine every few minutes, warns you when memory, CPU, disk or processes go wrong, and gives you a terminal dashboard to look around and act.</p>
 
 ## Who this documentation is for
 
@@ -15,7 +15,8 @@ You do not need to be a Linux monitoring expert. If you can open a terminal and 
 | Section | Read it when you want to... |
 | --- | --- |
 | [Getting Started](/getting-started/what-is-snitchd) | Understand what SnitchD does and what it needs. |
-| [Installation](/installation/overview) | Install it, check that it works, or remove it. |
+| [Installation](/installation/overview) | Install it on Linux, check that it works, or remove it. |
+| [Windows](/windows/) | Install and use the Windows version. |
 | [User Guide](/user-guide/launching) | Learn every dashboard screen and keyboard shortcut. |
 | [Configuration](/configuration/overview) | Change alert limits, timing, Telegram, email or the heartbeat. |
 | [Notifications](/notifications/overview) | Set up Telegram and email alerts. |

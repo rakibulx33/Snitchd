@@ -12,11 +12,13 @@ const { theme } = useData()
 const version = (theme.value.appVersion as string | undefined) || '2.2.0'
 const repo = 'https://github.com/rakibulx33/Snitchd'
 
-// What SnitchD reads from and talks to. All of it is in the repository.
+// What SnitchD reads from and talks to, on Linux and on Windows. All of it is in the repository.
 const sources = [
   { n: '/proc', icon: 'M4 5h16v14H4zM8 9h8M8 13h5' },
   { n: 'cron', icon: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' },
   { n: 'systemd timer', icon: 'M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9' },
+  { n: 'Windows CIM/WMI', icon: 'M4 5l7-1v7H4zM13 3.7 20 3v8h-7zM4 13h7v7l-7-1zM13 13h7v8l-7-1z' },
+  { n: 'Task Scheduler', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3' },
   { n: 'Telegram', icon: 'm21 4-18 7 6 2 2 6 3-4 5 4Z' },
   { n: 'Email (msmtp)', icon: 'M3 6h18v12H3zM3 7l9 6 9-6' },
   { n: 'CSV history', icon: 'M5 3h10l4 4v14H5zM9 12h6M9 16h6' },
@@ -25,8 +27,8 @@ const sources = [
 
 // The real sampling cycle (bin/snitchd cmd_sample and lib/rules.sh), in four steps.
 const how = [
-  { t: 'It samples', d: 'Cron runs a short sample every 5 minutes. Nothing stays in memory between samples.' },
-  { t: 'It compares', d: 'Each reading meets your limits. CPU, zombie and leftover rules wait for two samples in a row, so a spike is not an alert.' },
+  { t: 'It samples', d: 'Cron on Linux, or Task Scheduler on Windows, runs a short sample every 5 minutes. Nothing stays in memory between samples.' },
+  { t: 'It compares', d: 'Each reading meets your limits. CPU, zombie (Linux) and leftover rules wait for two samples in a row, so a spike is not an alert.' },
   { t: 'It snitches', d: 'A Telegram or email message names the process, its PID and what it uses.' },
   { t: 'You decide', d: 'Pause, Kill or Keep, from the message or the dashboard. Kill asks first. Nothing happens on its own.' },
 ]
@@ -68,7 +70,7 @@ const groups = [
       { t: 'Memory, swap and CPU', l: '/user-guide/memory-monitoring' },
       { t: 'Disk almost full', l: '/notifications/alert-types' },
       { t: 'Programs left behind by a closed terminal', l: '/notifications/alert-types' },
-      { t: 'Zombies and orphans', l: '/user-guide/zombie-processes' },
+      { t: 'Zombies (Linux) and orphans', l: '/user-guide/zombie-processes' },
       { t: 'Its own health, when samples stop', l: '/cli-reference/sampling' },
     ],
   },
@@ -84,30 +86,38 @@ const groups = [
   {
     g: 'Look around',
     items: [
-      { t: 'Terminal dashboard, keyboard and mouse', l: '/user-guide/dashboard-overview' },
+      { t: 'Terminal dashboard, keyboard (and mouse on Linux)', l: '/user-guide/dashboard-overview' },
       { t: 'Processes grouped by state', l: '/user-guide/process-explorer' },
       { t: 'Process tree and details', l: '/user-guide/process-tree' },
       { t: 'Plain CSV history you can open anywhere', l: '/user-guide/history' },
       { t: 'All 17 settings, editable in place', l: '/user-guide/settings' },
+      { t: 'The same on Windows, in native PowerShell', l: '/windows/' },
     ],
   },
 ]
 
 const security = [
-  { t: 'Never needs sudo', d: 'It installs in your home folder, runs as you, and can only signal processes you own.' },
+  { t: 'Never needs sudo or admin', d: 'It installs in your home folder or user profile, runs as you, and only acts on processes you own.' },
   { t: 'Nothing automatic', d: 'SnitchD never pauses or kills a process on its own.' },
   { t: 'Kill asks first', d: 'Telegram /kill needs a one-time code. Alert buttons work once and expire after an hour.' },
-  { t: 'No PID mix-ups', d: "A process's start time is checked again before any signal, so a reused PID is never hit." },
-  { t: 'Private config', d: 'It refuses to start if others can read the config. The installer sets mode 600.' },
-  { t: 'Tokens stay out of sight', d: 'The Telegram token reaches curl on standard input, never on the command line.' },
+  { t: 'No PID mix-ups', d: "A process's start time is checked again before any action, so a reused PID is never hit." },
+  { t: 'Private config', d: 'On Linux it refuses to start if others can read the config (mode 600). On Windows the file is limited to your account.' },
+  { t: 'Tokens stay out of sight', d: 'The Telegram token never appears on a command line: curl reads it from standard input, PowerShell sends it itself.' },
 ]
 
 const tree = [
   { n: 'bin/snitchd', d: 'The program and every command' },
   { n: 'lib/', d: 'Readers for /proc, rules, alerts, dashboard' },
+  { n: 'windows/', d: 'The native PowerShell port for Windows' },
   { n: 'tests/', d: 'Run offline with stubbed cron and systemctl' },
   { n: 'app-site/', d: 'This website' },
 ]
+
+const platforms = [
+  { id: 'linux', label: 'Linux' },
+  { id: 'windows', label: 'Windows' },
+] as const
+const platform = ref(0)
 
 const installs = [
   {
@@ -124,6 +134,25 @@ const installs = [
     t: 'Update or remove',
     d: 'Pull and run the installer again. Uninstall keeps your settings unless you add --purge.',
     lines: ['cd Snitchd && git pull && ./install.sh', './uninstall.sh'],
+  },
+]
+
+const psRun = 'powershell -ExecutionPolicy Bypass -File'
+const winInstalls = [
+  {
+    t: 'Install',
+    d: 'In PowerShell. No admin rights. It adds one Task Scheduler task and the snitchd command.',
+    lines: ['git clone https://github.com/rakibulx33/Snitchd.git', 'cd Snitchd\\windows', `${psRun} .\\install.ps1`, 'snitchd dashboard'],
+  },
+  {
+    t: 'Telegram alerts',
+    d: 'Get a token from @BotFather and message your bot once. Then, in the windows folder, run the helper and send a test.',
+    lines: [`${psRun} .\\scripts\\telegram-setup.ps1`, 'snitchd test-alert'],
+  },
+  {
+    t: 'Update or remove',
+    d: 'Pull and run the installer again. Uninstall keeps your settings unless you add -Purge.',
+    lines: ['git pull', `${psRun} .\\install.ps1`, `${psRun} .\\uninstall.ps1`],
   },
 ]
 
@@ -176,7 +205,7 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
     <div class="frame">
       <!-- What it reads and talks to -->
       <section class="band sources" aria-labelledby="src-title">
-        <p id="src-title" class="band-title">Reads the kernel directly. Talks to the tools you already have.</p>
+        <p id="src-title" class="band-title">Reads the system directly. Talks to the tools you already have.</p>
         <ul>
           <li v-for="s in sources" :key="s.n">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="s.icon" /></svg>
@@ -323,8 +352,8 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
           <div>
             <h2 id="open-title">Built in the open</h2>
             <p class="lede">
-              SnitchD is MIT licensed. Every check, every message and every safeguard on this page is plain Bash you can
-              read in a few minutes.
+              SnitchD is MIT licensed. Every check, every message and every safeguard on this page is plain Bash, or
+              plain PowerShell on Windows, that you can read in a few minutes.
             </p>
             <div class="row">
               <a class="gh-btn dark" :href="repo" target="_blank" rel="noopener">
@@ -336,7 +365,7 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
           </div>
           <a class="repo" :href="repo" target="_blank" rel="noopener" aria-label="SnitchD repository on GitHub">
             <p class="repo-head"><span>rakibulx33 / <strong>Snitchd</strong></span><em>Public</em></p>
-            <p class="repo-desc">A Linux process and resource watchdog written in Bash, with Telegram and email alerts and a terminal dashboard.</p>
+            <p class="repo-desc">A process and resource watchdog for Linux (Bash) and Windows (PowerShell), with Telegram and email alerts and a terminal dashboard.</p>
             <ul class="repo-tree">
               <li v-for="f in tree" :key="f.n"><code>{{ f.n }}</code><span>{{ f.d }}</span></li>
             </ul>
@@ -361,16 +390,31 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
         <header class="head center">
           <div class="install-mark" aria-hidden="true"><LogoMark state="alert" /></div>
           <h2 id="install-title">Put a watchdog on your machine</h2>
-          <p>
+          <p v-if="platform === 0">
             You need Linux with Bash 5 or newer. Ubuntu and Debian are tested.
             <a :href="withBase('/installation/prerequisites')">See what to install first</a>
           </p>
+          <p v-else>
+            You need Windows 10 or 11 and the PowerShell that comes with it. Nothing else to install.
+            <a :href="withBase('/windows/installation')">Read the Windows guide</a>
+          </p>
         </header>
+        <div class="plat" role="radiogroup" aria-label="Your system">
+          <button
+            v-for="(p, i) in platforms"
+            :key="p.id"
+            type="button"
+            role="radio"
+            :aria-checked="platform === i"
+            :class="{ on: platform === i }"
+            @click="platform = i"
+          >{{ p.label }}</button>
+        </div>
         <div class="ways">
-          <article v-for="w in installs" :key="w.t" class="way">
+          <article v-for="w in platform === 0 ? installs : winInstalls" :key="`${platform}-${w.t}`" class="way">
             <h3>{{ w.t }}</h3>
             <p>{{ w.d }}</p>
-            <CopyCommand :lines="w.lines" :label="`${w.t} commands`" />
+            <CopyCommand :lines="w.lines" :prompt="platform === 0 ? '$' : 'PS>'" :label="`${platforms[platform].label} ${w.t} commands`" />
           </article>
         </div>
         <p class="no-pipe">
@@ -400,7 +444,7 @@ const href = (l: string) => (l.startsWith('#') || l.startsWith('http') ? l : wit
           </nav>
         </div>
         <div class="foot-bottom">
-          <span>Linux only. Runs as your own user and never needs sudo.</span>
+          <span>For Linux and Windows. Runs as your own user and never needs sudo or admin rights.</span>
           <span>Released under the MIT License.</span>
         </div>
       </div>
@@ -665,7 +709,12 @@ kbd { border: 1px solid var(--snitchd-line); background: var(--vp-c-bg-elv); col
 /* ---- install ---- */
 .install { background: linear-gradient(180deg, var(--snitchd-wash), transparent 70%); }
 .install-mark { width: 56px; margin: 0 auto 22px; color: var(--vp-c-brand-1); }
-.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 44px; }
+.plat { display: flex; justify-content: center; gap: 4px; width: max-content; margin: 32px auto 0; padding: 4px; border: 1px solid var(--snitchd-line); border-radius: 12px; background: var(--snitchd-surface); }
+.plat button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: transparent; color: var(--vp-c-text-2); font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.plat button:hover { color: var(--vp-c-text-1); }
+.plat button.on { background: var(--snitchd-primary); color: #fff; }
+.plat button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
 .way { display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--snitchd-line); border-radius: 20px; background: var(--snitchd-surface); }
 .way h3 { font-family: var(--snitchd-font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 .way p { margin: 8px 0 18px; font-size: 14.5px; line-height: 1.55; color: var(--vp-c-text-2); }

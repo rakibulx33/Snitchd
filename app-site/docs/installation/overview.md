@@ -6,6 +6,10 @@ description: "The whole installation in one page: what the installer does, the q
 
 Installing SnitchD takes four commands and about a minute. The installer works entirely inside your home directory and never needs `sudo`.
 
+::: tip Installing on Windows?
+This section covers Linux. The Windows version has its own [installation page](/windows/installation).
+:::
+
 ## The quick path
 
 ```bash

@@ -4,7 +4,7 @@ description: "Everything SnitchD needs on the machine: required tools, optional 
 
 # Requirements
 
-SnitchD is a set of Bash scripts, so there is nothing to compile for the program itself. It needs a Linux machine with a handful of standard tools.
+SnitchD is a set of Bash scripts, so there is nothing to compile for the program itself. It needs a Linux machine with a handful of standard tools. For Windows, see [Windows requirements](/windows/installation#requirements).
 
 ## Required tools
 

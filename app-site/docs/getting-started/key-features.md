@@ -4,7 +4,11 @@ description: The complete feature list of SnitchD with a link to the guide for e
 
 # Key Features
 
-Every feature below exists in the repository at version 2.2.0. Click through for how to use it.
+Every feature below exists in the Linux version at release 2.2.0. Click through for how to use it.
+
+::: tip On Windows
+The Windows port on the main branch has the same alerts, dashboard, bot, logs and safety checks, with a few differences, such as no zombie states and no mouse in the dashboard. See [SnitchD on Windows](/windows/#what-is-different).
+:::
 
 ## Monitoring
 

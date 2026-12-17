@@ -6,6 +6,8 @@ description: What SnitchD monitors, what it does when something looks wrong, and
 
 SnitchD (written `snitchd` on the command line) is a **watchdog**: a small program that keeps an eye on your system so you do not have to. It is written in Bash and reads the kernel's own data from `/proc`, without calling `ps`, `top` or `free`.
 
+There is also a native Windows version, written in PowerShell, that reads the same kinds of data through Windows CIM/WMI and runs on Task Scheduler. This page describes the Linux version; the [Windows guide](/windows/) lists what is the same and what differs.
+
 ## What it watches
 
 | Area | What SnitchD measures |

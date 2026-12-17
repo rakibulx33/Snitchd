@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
         <div class="watcher" aria-hidden="true"><LogoMark :state="now.mood" /></div>
         <h1 id="hero-title">It watches.<br />You decide.</h1>
         <p class="lead">
-          SnitchD is a small Linux watchdog written in Bash. It checks memory, CPU, disk and processes every few minutes
+          SnitchD is a small watchdog for Linux and Windows. It checks memory, CPU, disk and processes every few minutes
           and messages you when something is off. It never pauses or kills anything on its own.
         </p>
         <div class="actions">
@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
           </a>
           <a class="cta ghost" :href="withBase('/getting-started/introduction')">Read the docs</a>
         </div>
-        <p class="facts">Free and open source for Linux. No root needed.<template v-if="version"> Version {{ version }}.</template></p>
+        <p class="facts">Free and open source for Linux and Windows. No root or admin needed.<template v-if="version"> Version {{ version }}.</template></p>
       </div>
 
       <figure
