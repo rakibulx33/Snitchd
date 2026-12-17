@@ -410,3 +410,9 @@ body {
 .not-found .row a:hover {
   border-color: var(--snitchd-accent);
 }
+
+/* Code blocks have a dark background in both looks, so use the dark
+   syntax colours in the light look too; the light ones were hard to read. */
+html:not(.dark) .vp-doc div[class*='language-'] .vp-code span {
+  color: var(--shiki-dark, inherit);
+}
