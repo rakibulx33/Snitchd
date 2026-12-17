@@ -2,12 +2,15 @@
 
 # snitchd
 
-[![ci](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml/badge.svg)](https://github.com/rakibulx33/Snitchd/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/rakibulx33/Snitchd)](https://github.com/rakibulx33/Snitchd/releases/latest)
+[![ci](https://github.com/smtoha/Snitchd/actions/workflows/ci.yml/badge.svg)](https://github.com/smtoha/Snitchd/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/rakibulx33/Snitchd)](https://github.com/smtoha/Snitchd/releases/latest)
 
 A lightweight Linux process and resource watchdog written in Bash. It samples your machine every few minutes,
 warns you on Telegram or email when memory, CPU, disk or processes go wrong, and gives you a terminal
 dashboard to look around and act. It reads the kernel directly from `/proc`, without `ps`, `top` or `free`.
+
+A native PowerShell port for Windows lives in [`windows/`](windows/). It keeps the same commands, config file,
+alerts, colours and terminal dashboard, and runs out of the box on Windows 10/11 with no extra tools.
 
 ![snitchd live dashboard: system overview, memory and CPU meters, top memory and CPU processes](docs/images/live.png)
 
@@ -19,10 +22,24 @@ Documentation, user guide and FAQ: <https://snitchd.gikpik.tech>
 
 *Watch SnitchD catch a memory leak in 30 seconds. The dashboard and alert text come from a real test run with stand-in processes; the phone is a drawing.*
 
+## Windows
+
+```powershell
+git clone https://github.com/smtoha/Snitchd.git
+cd Snitchd\windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+snitchd dashboard
+```
+
+The Windows port replaces `/proc`, cron, `systemd`, `SIGTERM` and shell tools with WMI/CIM, Task Scheduler,
+`NtSuspendProcess`/`NtResumeProcess` and PowerShell. See [windows/README.md](windows/README.md) for setup,
+Telegram configuration, commands, state files and the few platform differences (for example, the dashboard is
+keyboard-driven).
+
 ## Quick start
 
 ```bash
-git clone https://github.com/rakibulx33/Snitchd.git
+git clone https://github.com/smtoha/Snitchd.git
 cd Snitchd
 ./install.sh          # copies the program, creates the config, adds the cron job
 snitchd dashboard     # look around
