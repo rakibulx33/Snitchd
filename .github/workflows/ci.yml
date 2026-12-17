@@ -14,3 +14,10 @@ jobs:
         run: make lint
       - name: Tests
         run: make test
+  windows-powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows PowerShell port tests
+        shell: pwsh
+        run: ./windows/tests/run-tests.ps1

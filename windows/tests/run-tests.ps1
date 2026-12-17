@@ -35,7 +35,10 @@ try {
   Load-Config
   Check 'defaults load' ((Get-Cfg 'SAMPLE_INTERVAL_MIN') -eq '5' -and (Get-Cfg 'DASH_THEME') -eq 'snitchd')
   Check 'validation accepts good values' ((Test-ConfigCheck 'SAMPLE_INTERVAL_MIN' '5') -and (Test-ConfigCheck 'DAILY_REPORT_HOUR' '23') -and (Test-ConfigCheck 'DASH_THEME' 'nord') -and (Test-ConfigCheck 'TELEGRAM_CHAT_ID' '-1001234'))
-  Check 'validation rejects bad values' (-not (Test-ConfigCheck 'SAMPLE_INTERVAL_MIN' '0') -and -not (Test-ConfigCheck 'SAMPLE_INTERVAL_MIN' '60') -and -not (Test-ConfigCheck 'DAILY_REPORT_HOUR' '24') -and -not (Test-ConfigCheck 'CPU_MAX_PCT' '101') -and -not (Test-ConfigCheck 'DASH_THEME' 'bogus') -and -not (Test-ConfigCheck 'TELEGRAM_ENABLED' '2') -and -not (Test-ConfigCheck 'HEARTBEAT_URL' 'http://x'))
+  Check 'validation rejects bad values' (-not (Test-ConfigCheck 'SAMPLE_INTERVAL_MIN' '0') -and -not (Test-ConfigCheck 'SAMPLE_INTERVAL_MIN' '60') -and -not (Test-ConfigCheck 'DAILY_REPORT_HOUR' '24') -and -not (Test-ConfigCheck 'CPU_MAX_PCT' '101') -and -not (Test-ConfigCheck 'LEFTOVER_CPU_PCT' '101') -and -not (Test-ConfigCheck 'DASH_THEME' 'bogus') -and -not (Test-ConfigCheck 'TELEGRAM_ENABLED' '2') -and -not (Test-ConfigCheck 'HEARTBEAT_URL' 'http://x'))
+  Check 'Windows process states use correct CIM values' ((Convert-WindowsExecutionState 2) -eq 'R' -and (Convert-WindowsExecutionState 3) -eq 'R' -and (Convert-WindowsExecutionState 4) -eq 'S' -and (Convert-WindowsExecutionState 5) -eq 'T' -and (Convert-WindowsExecutionState 6) -eq 'T' -and (Convert-WindowsExecutionState 7) -eq 'X' -and (Convert-WindowsExecutionState 8) -eq 'T' -and (Convert-WindowsExecutionState $null) -eq 'S')
+  Check 'terminated CIM state is not misreported as a zombie' ((Convert-WindowsExecutionState 6) -ne 'Z' -and (Convert-WindowsExecutionState 7) -ne 'Z')
+  Check 'critical Windows process names are protected' ((Test-ProtectedWindowsProcessName 'svchost.exe') -and (Test-ProtectedWindowsProcessName 'WmiPrvSE.exe') -and -not (Test-ProtectedWindowsProcessName 'notepad.exe'))
 
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $script:ConfigFile) | Out-Null
   [System.IO.File]::WriteAllText($script:ConfigFile, "# test`nSAMPLE_INTERVAL_MIN=7   # comment`nTELEGRAM_BOT_TOKEN=`"123:abc_D-ef`"`nDASH_THEME=dracula`nBOGUS=1`n")
@@ -49,6 +52,18 @@ try {
   $threw = $false
   try { Load-Config } catch { $threw = $true }
   Check 'config loader rejects out-of-range value' $threw
+  Write-TextFile $script:ConfigFile "CPU_MAX_PCT=101`n"
+  $threw = $false
+  try { Load-Config } catch { $threw = $true }
+  Check 'config loader rejects percentages above 100' $threw
+  Write-TextFile $script:ConfigFile "EMAIL_ENABLED=2`n"
+  $threw = $false
+  try { Load-Config } catch { $threw = $true }
+  Check 'config loader rejects invalid boolean values' $threw
+  Write-TextFile $script:ConfigFile "LEFTOVER_CPU_PCT=101`n"
+  $threw = $false
+  try { Load-Config } catch { $threw = $true }
+  Check 'config loader rejects leftover CPU thresholds above 100' $threw
   [System.IO.File]::WriteAllText($script:ConfigFile, "TELEGRAM_BOT_TOKEN=`"`"`nDASH_THEME=snitchd`n")
   Load-Config
 
@@ -175,7 +190,8 @@ try {
   Check 'narrow main draws a single process table' ($narrow -match 'COMMAND' -and $narrow -notmatch 'System overview')
   $D.W = 120; $D.H = 36; $D.View = 'processes'; $D.ProcMode = 'grid'; Invoke-DashDraw
   $grid = $D.Frame.ToString()
-  Check 'processes grid draws four state boxes' ($grid -match 'RUNNING / ACTIVE' -and $grid -match 'SLEEPING' -and $grid -match 'IDLE / KERNEL' -and $grid -match 'STOPPED / ZOMBIE')
+  $stateBoxName = if (Test-IsWindowsPlatform) { 'SUSPENDED / STOPPED' } else { 'STOPPED / ZOMBIE' }
+  Check 'processes grid draws four state boxes' ($grid -match 'RUNNING / ACTIVE' -and $grid -match 'SLEEPING' -and $grid -match 'IDLE / KERNEL' -and $grid -match $stateBoxName)
   $D.ProcMode = 'table'; Invoke-DashDraw
   $ptable = $D.Frame.ToString()
   Check 'processes table draws header' ($ptable -match 'CPU%' -and $ptable -match 'STATE' -and $ptable -match 'COMMAND')
@@ -260,6 +276,8 @@ try {
   $script:EntryScript = Join-Path $Root 'bin\snitchd.ps1'
   $cmdline = Get-TaskCommandLine 'sample'
   Check 'task command line runs sample hidden' ($cmdline -match 'snitchd\.ps1" sample' -and $cmdline -match '-WindowStyle Hidden')
+  $taskXml = New-TaskXml -Description 'test bot' -TriggerXml '<LogonTrigger />' -Arguments 'bot'
+  Check 'scheduled bot has no three-day execution timeout' ($taskXml -match '<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>')
   Check 'unknown bot subcommand dies' ($true)
   Check 'task command line for bot' ((Get-TaskCommandLine 'bot') -match 'snitchd\.ps1" bot$')
 }

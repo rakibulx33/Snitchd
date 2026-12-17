@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Windows PowerShell port: map CIM process states correctly; Windows suspended processes are no longer reported as zombies, and the zombie command now explains the platform limitation.
+- Windows PowerShell port: reject invalid values from existing config files, including percentages above 100%.
+- Windows PowerShell port: protect core services such as `svchost.exe` and `WmiPrvSE.exe` from terminate and suspend actions.
+- Windows PowerShell port: let the scheduled Telegram bot run without Task Scheduler's default three-day execution limit.
+- CI: run the PowerShell port test suite on Windows.
 - Dashboard logo redrawn from the official mark, in square pixels: the watchdog with the `>` prompt as its eye, beside a bold SNITCHD, the tagline and host, kernel and uptime, all centred in a rounded panel.
 - The logo fits the terminal: full size at 36 rows or more, a smaller one from 30 rows, and one line on short or narrow screens, on other screens and on plain-ASCII terminals.
 - The logo takes the theme's colours; the LIVE badge no longer shifts the header while it pulses.

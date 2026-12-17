@@ -5,6 +5,26 @@ $script:ProcUserCache = @{}
 $script:ProcLastCpu = @{}
 $script:ProcLastSnapshot = $null
 
+# Win32_Process.ExecutionState follows CIM_Process: 2=Ready, 3=Running,
+# 4=Blocked, 5/6=Suspended, 7=Terminated, 8=Stopped. These are not Linux
+# process states; in particular, Suspended Ready (6) is not a zombie.
+function Convert-WindowsExecutionState {
+  param($ExecutionState)
+  if ($null -eq $ExecutionState) { return 'S' }
+  switch ([int]$ExecutionState) {
+    { $_ -in 2, 3 } { return 'R' }
+    { $_ -in 5, 6, 8 } { return 'T' }
+    7 { return 'X' }
+    default { return 'S' }
+  }
+}
+
+function Test-ProtectedWindowsProcessName {
+  param([string]$Name)
+  $base = Get-CleanComm $Name
+  return ($base -match '^(System|Idle|Registry|Memory Compression|smss|csrss|wininit|winlogon|services|lsass|svchost|WmiPrvSE)$')
+}
+
 function Get-CurrentUserName {
   if (Test-IsWindowsPlatform) {
     try { return [System.Security.Principal.WindowsIdentity]::GetCurrent().Name } catch { }
@@ -91,16 +111,8 @@ function Get-ProcSnapshot {
         $session = if ($null -ne $c.SessionId) { [int]$c.SessionId } else { 0 }
         $cmd = [string]$c.CommandLine
         if ($cmd) { $cmd = ($cmd -replace '[\x00-\x1f\x7f]', ' ') }
-        $state = 'S'
-        if ($null -ne $c.ExecutionState) {
-          switch ([int]$c.ExecutionState) {
-            3 { $state = 'R' }
-            4 { $state = 'D' }
-            5 { $state = 'T' }
-            6 { $state = 'Z' }
-            7 { $state = 'T' }
-          }
-        }
+        $state = Convert-WindowsExecutionState $c.ExecutionState
+        if ($state -eq 'X') { continue }
         $key = [string]$pidNum + '|' + $start
         $old = $null
         if ($script:ProcLastCpu.ContainsKey($key)) { $old = $script:ProcLastCpu[$key] }
@@ -176,16 +188,8 @@ function Get-ProcById {
       $start = if ($c.CreationDate) { ([DateTime]$c.CreationDate).ToFileTimeUtc().ToString() } else { '-' }
       $kern = if ($null -ne $c.KernelModeTime) { [double]$c.KernelModeTime } else { 0 }
       $userT = if ($null -ne $c.UserModeTime) { [double]$c.UserModeTime } else { 0 }
-      $state = 'S'
-      if ($null -ne $c.ExecutionState) {
-        switch ([int]$c.ExecutionState) {
-          3 { $state = 'R' }
-          4 { $state = 'D' }
-          5 { $state = 'T' }
-          6 { $state = 'Z' }
-          7 { $state = 'T' }
-        }
-      }
+      $state = Convert-WindowsExecutionState $c.ExecutionState
+      if ($state -eq 'X') { return $null }
       if ((Get-HeldPidSet).ContainsKey([string]$ProcessId)) { $state = 'T' }
       $comm = [string]$c.Name
       if (-not $comm) { $comm = 'unknown' }

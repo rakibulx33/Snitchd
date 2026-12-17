@@ -91,7 +91,10 @@ function Test-ConfigCheck {
     { $_ -in 'MEM_AVAIL_MIN_PCT', 'SWAP_USED_MAX_PCT', 'CPU_MAX_PCT', 'DISK_USED_MAX_PCT' } {
       return ($Value -match '^[0-9]{1,3}(\.[0-9]{1,2})?$' -and [double]$Value -le 100)
     }
-    { $_ -in 'PROC_RSS_MAX_MB', 'ALERT_COOLDOWN_MIN', 'LEFTOVER_RSS_MB', 'LEFTOVER_CPU_PCT' } {
+    'LEFTOVER_CPU_PCT' {
+      return ($Value -match '^[0-9]{1,3}$' -and [int]$Value -le 100)
+    }
+    { $_ -in 'PROC_RSS_MAX_MB', 'ALERT_COOLDOWN_MIN', 'LEFTOVER_RSS_MB' } {
       return ($Value -match '^[0-9]{1,7}$')
     }
     { $_ -in 'TELEGRAM_ENABLED', 'EMAIL_ENABLED' } {
@@ -108,20 +111,11 @@ function Test-ConfigCheck {
 
 function Test-ConfigValues {
   param([hashtable]$Cfg)
-  foreach ($k in @('SAMPLE_INTERVAL_MIN', 'PROC_RSS_MAX_MB', 'LEFTOVER_CPU_PCT', 'LEFTOVER_RSS_MB', 'ALERT_COOLDOWN_MIN', 'DAILY_REPORT_HOUR')) {
+  foreach ($k in $script:ConfigKeys) {
     $v = [string]$Cfg[$k]
-    if ($v -notmatch '^[0-9]+$') { Die "config: $k must be a whole number (got '$v')" }
-    $Cfg[$k] = [string][int]$v
-  }
-  foreach ($k in @('MEM_AVAIL_MIN_PCT', 'SWAP_USED_MAX_PCT', 'CPU_MAX_PCT', 'DISK_USED_MAX_PCT')) {
-    $v = [string]$Cfg[$k]
-    if ($v -notmatch '^[0-9]+(\.[0-9]+)?$') { Die "config: $k must be a number (got '$v')" }
-  }
-  if ([int]$Cfg['SAMPLE_INTERVAL_MIN'] -lt 1 -or [int]$Cfg['SAMPLE_INTERVAL_MIN'] -gt 59) {
-    Die 'config: SAMPLE_INTERVAL_MIN must be between 1 and 59'
-  }
-  if ([int]$Cfg['DAILY_REPORT_HOUR'] -gt 23) {
-    Die 'config: DAILY_REPORT_HOUR must be between 0 and 23'
+    if (-not (Test-ConfigCheck $k $v)) {
+      Die "config: invalid value for $k ('$v')"
+    }
   }
 }
 

@@ -205,6 +205,10 @@ function Invoke-TopCommand {
 }
 
 function Show-Zombies {
+  if (Test-IsWindowsPlatform) {
+    Write-Output 'Windows does not expose Unix zombie process states.'
+    return
+  }
   $rows = @(Get-ProcZombies)
   if ($rows.Count -eq 0) { Write-Output 'no zombie processes'; return }
   Write-Output ('{0,-8} {1,-8} {2,-18} {3}' -f 'PID', 'PPID', 'COMM', 'PARENT')

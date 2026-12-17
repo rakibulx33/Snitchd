@@ -32,6 +32,7 @@ $script:DashActions = @(
   @('u', 'resume', 'Resume all paused', 'Let every paused process run again.'),
   @('c', 'health', 'Check the watchdog', 'Is sampling still running?')
 )
+$script:DashFilterHelp = if (Test-IsWindowsPlatform) { 'all, mine, orphans, paused' } else { 'all, mine, zombies, orphans, paused' }
 $script:DashHelp = @"
 Navigation
   F1-F5 / 1-5       switch screen (6 = Report, h / ? = Help)
@@ -48,7 +49,7 @@ Process Actions (Live & Processes)
   z / [PAUSE]       pause a process (suspend), or [RESUME] it
   s                 sort: CPU, memory, PID, name   (tables and grid)
   v                 Processes: state boxes or table
-  f                 filter: all, mine, zombies, orphans, paused
+  f                 filter: $script:DashFilterHelp
   /                 search by name or PID (Esc clears)
 
 Settings
@@ -752,8 +753,12 @@ function Draw-Cards {
   CardOpen $c2 'Cache'; SegCap ($c2 - 1) ("{0} GiB" -f $bufG) $script:C_VAL; CardClose $c2; Seg ' '
   Seg ($D.VL + ' ') $script:C_BOX
   SegCap ($c3 - 1) 'Idle: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$ci) $script:C_VAL
-  SegCap ($c3 - 1) '  Stopped: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$cp) $script:C_VAL
-  SegCap ($c3 - 1) '  Zombie: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$cz) $zc
+  if (Test-IsWindowsPlatform) {
+    SegCap ($c3 - 1) '  Suspended/stopped: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$cp) $script:C_VAL
+  } else {
+    SegCap ($c3 - 1) '  Stopped: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$cp) $script:C_VAL
+    SegCap ($c3 - 1) '  Zombie: ' $script:C_SUB; SegCap ($c3 - 1) ([string]$cz) $zc
+  }
   CardClose $c3
   Endl
 
@@ -918,7 +923,10 @@ function Get-QuadInfo {
     'R'  { return @('RUNNING / ACTIVE (R)', 'RUNNING / ACTIVE', $script:C_QR) }
     'S'  { return @('SLEEPING (S)', 'SLEEPING', $script:C_QS) }
     'I'  { return @('IDLE / KERNEL (I)', 'IDLE / KERNEL', $script:C_QI) }
-    'TZ' { return @('STOPPED / ZOMBIE / ALERT (T/Z)', 'STOPPED / ZOMBIE', $script:C_QTZ) }
+    'TZ' {
+      if (Test-IsWindowsPlatform) { return @('SUSPENDED / STOPPED / ALERT (T)', 'SUSPENDED / STOPPED', $script:C_QTZ) }
+      return @('STOPPED / ZOMBIE / ALERT (T/Z)', 'STOPPED / ZOMBIE', $script:C_QTZ)
+    }
   }
   return @('', '', '')
 }
@@ -1058,7 +1066,7 @@ function Draw-QuadPair {
       PadTo $lc; Seg $D.VL $lbcol; Seg ' '
       Seg ($D.VL + ' ') $rbcol
       if ($r -eq 0 -and $k -eq 1 -and $rarr.Count -eq 0) {
-        SegCap $rc 'no stopped, zombie, or alert processes' $script:C_DIM
+        SegCap $rc $(if (Test-IsWindowsPlatform) { 'no suspended, stopped, or alert processes' } else { 'no stopped, zombie, or alert processes' }) $script:C_DIM
       } else {
         for ($c = 0; $c -lt $cols; $c++) {
           if ($c -ne 0) { SegCap $rc ' ' }

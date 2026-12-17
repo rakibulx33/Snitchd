@@ -124,7 +124,7 @@ heartbeat URL still lets an outside service warn you if the PC or sampling stops
 | `snitchd dashboard` | The terminal dashboard (see below) |
 | `snitchd sample` | Run one locked collection, CSV logging, rule check, daily report check and heartbeat |
 | `snitchd top [--mem\|--cpu] [N]` | Show top `N` (default 5) processes by RAM or CPU |
-| `snitchd zombies` | List zombie/defunct processes reported by Windows |
+| `snitchd zombies` | Explain that Unix zombie states are not exposed by Windows |
 | `snitchd orphans` | List processes whose parent process no longer exists |
 | `snitchd tree [PID]` | Show indented process tree (all processes or subtree of `PID`) |
 | `snitchd kill PID` | Close the process window first, then terminate it (asks for confirmation and offers force kill if still running) |
@@ -165,7 +165,8 @@ Themes: `snitchd`, `dracula`, `nord`, `gruvbox`, `catppuccin`, `tokyonight` (con
 
 - **Processes**: read through WMI/CIM (`Win32_Process`) for PID, parent, command line, threads, working set and
   kernel/user CPU time; running state is inferred from CPU-time deltas between snapshots. `Get-Process` is used
-  for the CPU sampling loop.
+  for the CPU sampling loop. Windows CIM execution states are mapped to running, sleeping or suspended/stopped;
+  Windows does not expose Unix zombie states, so zombie alerts are unavailable on the native Windows port.
 - **Memory and swap**: `Win32_OperatingSystem`, `Win32_PerfFormattedData_PerfOS_Memory` and
   `Win32_PageFileUsage` (page file acts as swap).
 - **CPU**: two `Get-Process` snapshots using 100 ns CPU times; load averages are derived from CPU use and core

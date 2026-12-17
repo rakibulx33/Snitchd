@@ -29,7 +29,13 @@ function Get-MemSummary {
         if ($line -match '^([A-Za-z_()0-9]+):\s+([0-9]+)') { $kv[$Matches[1]] = [double]$Matches[2] }
       }
       $total = if ($kv.ContainsKey('MemTotal')) { $kv['MemTotal'] } else { 0 }
-      $avail = if ($kv.ContainsKey('MemAvailable')) { $kv['MemAvailable'] } elseif ($kv.ContainsKey('MemFree')) { $kv['MemFree'] } else { 0 }
+      if ($kv.ContainsKey('MemAvailable')) {
+        $avail = $kv['MemAvailable']
+      } else {
+        $avail = if ($kv.ContainsKey('MemFree')) { $kv['MemFree'] } else { 0 }
+        if ($kv.ContainsKey('Buffers')) { $avail += $kv['Buffers'] }
+        if ($kv.ContainsKey('Cached')) { $avail += $kv['Cached'] }
+      }
       $swapTotal = if ($kv.ContainsKey('SwapTotal')) { $kv['SwapTotal'] } else { 0 }
       $swapFree = if ($kv.ContainsKey('SwapFree')) { $kv['SwapFree'] } else { 0 }
       $cache = 0

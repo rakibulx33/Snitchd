@@ -76,8 +76,7 @@ function Get-KillCheck {
   if ($uid -ne '-' -and $ownerName -ne $meName -and -not (Test-IsAdmin)) {
     Die "pid $targetPid ($comm) belongs to another user ($uid). Run as administrator if you really need this."
   }
-  $base = Get-CleanComm $comm
-  if ($base -match '^(System|Idle|Registry|Memory Compression|smss|csrss|wininit|winlogon|services|lsass)$') {
+  if (Test-ProtectedWindowsProcessName $comm) {
     Die "refusing to kill pid $targetPid ($comm): it is a Windows system process"
   }
   return $comm
@@ -179,7 +178,7 @@ function Get-HoldCheck {
   param([string]$ProcessIdArg)
   $comm = Get-KillCheck $ProcessIdArg
   $base = Get-CleanComm $comm
-  if ($base -match '^(System|Idle|Registry|smss|csrss|wininit|winlogon|services|lsass|svchost|explorer|dwm|sihost|taskhostw|snitchd|sshd|tmux|screen|bash|zsh|fish|sh|dash|gnome-shell|Xorg|Xwayland|kwin|sway|dbus|powershell|pwsh|cmd|conhost|WindowsTerminal|Microsoft\.Windows\.Terminal)$') {
+  if ((Test-ProtectedWindowsProcessName $comm) -or $base -match '^(explorer|dwm|sihost|taskhostw|snitchd|sshd|tmux|screen|bash|zsh|fish|sh|dash|gnome-shell|Xorg|Xwayland|kwin|sway|dbus|powershell|pwsh|cmd|conhost|WindowsTerminal|Microsoft\.Windows\.Terminal)$') {
     Die "not pausing $ProcessIdArg ($comm): it could freeze your session or lock you out"
   }
   $targetPid = [int]$ProcessIdArg

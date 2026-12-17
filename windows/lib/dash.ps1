@@ -1103,13 +1103,10 @@ function Invoke-DashKey {
       return
     }
     '^(main|processes):f$' {
-      switch ($D.Filter) {
-        'all' { $D.Filter = 'mine' }
-        'mine' { $D.Filter = 'zombie' }
-        'zombie' { $D.Filter = 'orphan' }
-        'orphan' { $D.Filter = 'paused' }
-        default { $D.Filter = 'all' }
-      }
+      $filters = if (Test-IsWindowsPlatform) { @('all', 'mine', 'orphan', 'paused') } else { @('all', 'mine', 'zombie', 'orphan', 'paused') }
+      $filterIdx = [Array]::IndexOf($filters, [string]$D.Filter)
+      if ($filterIdx -lt 0 -or $filterIdx -ge ($filters.Count - 1)) { $D.Filter = $filters[0] }
+      else { $D.Filter = $filters[$filterIdx + 1] }
       Update-DashViewRows
       return
     }
