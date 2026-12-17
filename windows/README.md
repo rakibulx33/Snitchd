@@ -12,7 +12,7 @@ The original Linux implementation stays unchanged in the repository root.
 Run these in PowerShell:
 
 ```powershell
-git clone https://github.com/smtoha/Snitchd.git
+git clone https://github.com/rakibulx33/Snitchd.git
 cd Snitchd\windows
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 snitchd dashboard
