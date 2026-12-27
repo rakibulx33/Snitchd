@@ -26,6 +26,19 @@ SNITCHD_PROC="$ROOT/tests/fixtures/zombie"; PROC=$SNITCHD_PROC
 dash_collect
 check "collect: biggest memory first after sort by mem" mem "$(D_SORT=mem; dash_view; echo "$D_SORT")"
 check "collect: lists every process" 3 "${#D_ROWS[@]}"
+# the kernel can report a little less busy or idle time than before (often on virtual machines)
+cp -r "$PROC" "$T/cpu"
+cpu_after() {   # cpu_after "SECOND cpu LINE": the CPU percent the dashboard shows after two reads
+  (
+    PROC="$T/cpu" SNITCHD_PROC="$T/cpu" D_CPU_STAT=""
+    echo "cpu  1000 0 500 8500 0 0 0 0 0 0" > "$PROC/stat"; dash_collect
+    echo "$1" > "$PROC/stat"; dash_collect
+    echo "$D_CPU"
+  ) 2>&1
+}
+check "cpu: normal reading" 50 "$(cpu_after "cpu  1100 0 500 8600 0 0 0 0 0 0")"
+check "cpu: busy time going backwards shows 0, the dashboard stays open" 0 "$(cpu_after "cpu  900 0 500 8800 0 0 0 0 0 0")"
+check "cpu: idle time going backwards shows 100" 100 "$(cpu_after "cpu  1300 0 500 8400 0 0 0 0 0 0")"
 D_FILTER=zombie; dash_view; check "filter: zombies only" 4127 "$(pids)"
 D_FILTER=all; D_SEARCH=ZOMBIE_M; dash_view; check "search: by name, any case" 2 "${#D_ROWS[@]}"
 D_SEARCH=""; dash_view

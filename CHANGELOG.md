@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the dashboard closed with an error when the kernel reported less busy CPU time than a moment before, which happens on virtual machines.
 - Website: a new Windows section (overview, installation, configuration and alerts, commands and dashboard, how it works, troubleshooting), Linux and Windows install tabs on the landing and download pages, and Linux and Windows wording across the site and FAQ.
 - README: links to the Windows guide on the website and a small gallery of dashboard screenshots.
 - Windows PowerShell port: map CIM process states correctly; Windows suspended processes are no longer reported as zombies, and the zombie command now explains the platform limitation.

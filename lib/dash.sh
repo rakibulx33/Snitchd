@@ -125,6 +125,9 @@ dash_collect() {
       if [ -n "$D_CPU_STAT" ]; then
         local pt=${D_CPU_STAT% *} pi=${D_CPU_STAT#* }
         [ "$total" -gt "$pt" ] && D_CPU=$(( (100 * ((total - pt) - (busy_idle - pi))) / (total - pt) ))
+        # these counters can step back a little (iowait, steal): keep the percent between 0 and 100
+        [ "$D_CPU" -ge 0 ] || D_CPU=0
+        [ "$D_CPU" -le 100 ] || D_CPU=100
       fi
       D_CPU_STAT="$total $busy_idle"
     fi
