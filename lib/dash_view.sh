@@ -439,7 +439,7 @@ dash_logo_size() {
 
 # The top line. With a logo panel it is the panel's top edge; without one it has no corners to close.
 draw_header() {
-  local now_t dash_len ver="${VERSION:-2.2.0}" badge hrs live_col badge_col open close
+  local now_t dash_len ver="${VERSION:-2.2.1}" badge hrs live_col badge_col open close
   if [ -n "${SNITCHD_DASH_TIME:-}" ]; then now_t=$SNITCHD_DASH_TIME
   else printf -v now_t '%(%I:%M:%S %p)T' -1; fi
   live_col=${D_LIVE_PAL[$((${D_ANIM_TICK:-0} % ${#D_LIVE_PAL[@]}))]:-$C_LIVE}

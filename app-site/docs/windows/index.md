@@ -6,8 +6,8 @@ description: "SnitchD on Windows: a native PowerShell port for Windows 10 and 11
 
 <p class="page-lead">SnitchD has a native Windows version, written in PowerShell. It keeps the Linux version's commands, config file, CSV history, alerts, colour themes and terminal dashboard, and runs on Windows 10 and 11 with nothing extra to install.</p>
 
-::: info New on the main branch
-The Windows port lives in the [`windows/`](https://github.com/rakibulx33/Snitchd/tree/main/windows) folder of the repository. It arrived after the 2.2.0 release, so clone the `main` branch to get it; the `v2.2.0` tag has the Linux version only.
+::: info New in 2.2.1
+The Windows port lives in the [`windows/`](https://github.com/rakibulx33/Snitchd/tree/main/windows) folder of the repository. It is included from version 2.2.1; the `v2.2.0` tag has the Linux version only.
 :::
 
 ## The quick path

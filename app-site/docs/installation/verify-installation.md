@@ -15,7 +15,7 @@ snitchd --version
 Expected output (for this release):
 
 ```text
-snitchd 2.2.0
+snitchd 2.2.1
 ```
 
 `snitchd: command not found` means `~/.local/bin` is not on your `PATH`; see [Command Not Found](/troubleshooting/permissions).

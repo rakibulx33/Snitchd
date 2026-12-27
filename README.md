@@ -38,7 +38,7 @@ The installers keep your existing configuration when you update. The Linux insta
 - Linux: [installation guide](https://snitchd.gikpik.tech/installation/overview) and [full documentation](https://snitchd.gikpik.tech)
 - Windows: [Windows guide on the website](https://snitchd.gikpik.tech/windows/) or [windows/README.md](windows/README.md)
 
-The Windows port is on the `main` branch and is not in a tagged release yet, so clone `main` to get it.
+The Windows port is included from version 2.2.1.
 
 ## Shared features
 

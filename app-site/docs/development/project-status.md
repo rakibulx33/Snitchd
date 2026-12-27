@@ -6,14 +6,16 @@ description: The current SnitchD version, what changed across releases, and wher
 
 ## Current version
 
-**SnitchD 2.2.0** (`snitchd --version` prints `snitchd 2.2.0`). This documentation was verified against that version.
+**SnitchD 2.2.1** (`snitchd --version` prints `snitchd 2.2.1`).
 
 ## Release history
 
 From the repository's `CHANGELOG.md`:
 
-### Unreleased
+### 2.2.1
 
+- Fixed: the dashboard could close with an error on virtual machines, when the kernel reported less busy CPU time than a moment before.
+- The native Windows version, written in PowerShell, is included.
 - The dashboard logo is redrawn from the official mark and fits the terminal: full size from 36 rows, smaller from 30, one line below that. The overview cards have tidier labels.
 - This website has a new landing page, with a light and a dark look.
 - New screenshots of every main screen, taken from the current dashboard with invented demo data.

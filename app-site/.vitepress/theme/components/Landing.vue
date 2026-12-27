@@ -9,7 +9,7 @@ import LogoMark from './LogoMark.vue'
 import CopyCommand from './CopyCommand.vue'
 
 const { theme } = useData()
-const version = (theme.value.appVersion as string | undefined) || '2.2.0'
+const version = (theme.value.appVersion as string | undefined) || '2.2.1'
 const repo = 'https://github.com/rakibulx33/Snitchd'
 
 // What SnitchD reads from and talks to, on Linux and on Windows. All of it is in the repository.

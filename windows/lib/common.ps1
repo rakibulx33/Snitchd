@@ -1,7 +1,7 @@
 ﻿# snitchd shared helpers (Windows PowerShell port). Dot-sourced by bin/snitchd.ps1.
 Set-StrictMode -Off
 
-$script:SnitchdVersion = '2.2.0'
+$script:SnitchdVersion = '2.2.1'
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 

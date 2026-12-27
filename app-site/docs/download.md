@@ -23,16 +23,16 @@ There is deliberately no one-line web installer. Clone, read, then run.
 
 The Windows version is a native PowerShell port that runs on Windows 10 and 11 with Windows PowerShell 5.1 or PowerShell 7. It installs under `%LOCALAPPDATA%`, keeps your settings in `%USERPROFILE%\.config\snitchd`, and uses Task Scheduler instead of cron. Everything else, from requirements to uninstalling, is in the [Windows guide](/windows/).
 
-::: info Windows is on the main branch
-The Windows port was added after the 2.2.0 release, so the `v2.2.0` tag does not contain it. Clone the main branch, as the commands above do.
+::: info Windows needs 2.2.1 or newer
+The Windows port is included from version 2.2.1. The `v2.2.0` tag has the Linux version only.
 :::
 
 ## Releases
 
-Every version is published as a [GitHub release](https://github.com/rakibulx33/Snitchd/releases) with its notes and a source download. The [latest release](https://github.com/rakibulx33/Snitchd/releases/latest) is the one the Linux steps describe; the Windows port is not in a release yet. To install a specific version, clone and check out its tag:
+From 2.2.1 on, versions are published as a [GitHub release](https://github.com/rakibulx33/Snitchd/releases) with its notes and a source download. The [latest release](https://github.com/rakibulx33/Snitchd/releases/latest) holds both the Linux and the Windows version. To install a specific version, clone and check out its tag:
 
 ```bash
-git clone --branch v2.2.0 https://github.com/rakibulx33/Snitchd.git
+git clone --branch v2.2.1 https://github.com/rakibulx33/Snitchd.git
 ```
 
 ## Before you start on Linux
